@@ -893,12 +893,12 @@ function avalia(m,v,sx){
 }
 function faixaOk(m,sx){const b=pegaS(m.b,sx);let lo=null;for(const [lim,n] of b){if(n==='ok')return [lo,lim<1e8?lim:null];lo=lim}return [null,null]}
 function exGraf(m,pts,sx){
-  if(!pts.length)return '';
-  const W=320,H=118,L=10,R=10,T=20,B=22;
+  if(pts.length<2)return '';
+  const W=320,H=124,L=10,R=10,T=20,B=22;
   const [ol,oh]=faixaOk(m,sx);
   const vs=pts.map(p=>p.v);let y0=Math.min(...vs),y1=Math.max(...vs);
   if(ol!=null)y0=Math.min(y0,ol);if(oh!=null)y1=Math.max(y1,oh);
-  const pd=(y1-y0||y1||1)*.15;y0=Math.max(0,y0-pd);y1+=pd;
+  const pd=(y1-y0||y1||1)*.25;y0=Math.max(0,y0-pd);y1+=pd;
   const Y=y=>T+(1-(y-y0)/(y1-y0))*(H-T-B);
   const X=i=>pts.length===1?W/2:L+30+i*(W-L-R-60)/(pts.length-1);
   let g='';

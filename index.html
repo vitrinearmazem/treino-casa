@@ -192,6 +192,72 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
   <div class="lst" id="hLista"></div>
 </section>
 
+<!-- EVOLUÇÃO -->
+<style>
+.ev-top{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin:10px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.kpi span{display:block;font-size:13px;color:var(--mut)}
+.kpi b{font-size:44px;display:block;line-height:1.05}
+.kpi b small{font-size:18px;color:var(--mut);margin-left:3px}
+.kpi .dl{font-size:14px;font-weight:700}
+.dn{color:var(--ok)}.up2{color:#ff7b72}.eq{color:var(--mut)}
+.kpi2{display:flex;flex-direction:column;gap:10px}
+.kpi2 .kpi{padding:10px 12px}.kpi2 .kpi b{font-size:26px}
+.fig{position:relative;height:220px;background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:10px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig .vz{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px;text-align:center;padding:20px}
+.leg2{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:0 0 12px}
+.leg2 i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.ev-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
+.form h3{margin:0 0 10px;font-size:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cx{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:block}
+.cx span{display:block;font-size:12px;color:var(--mut)}
+.cx input{width:100%;background:none;border:0;color:var(--ink);font-size:22px;font-weight:700;padding:2px 0}
+.cx input[type=date]{font-size:16px;font-weight:600;color-scheme:dark}
+.fbtns{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:6px 0 10px}
+.chips button{flex:none;padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-weight:700;font-size:14px}
+.chips button.on{background:var(--ink);color:#111;border-color:var(--ink)}
+.med{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}
+.med table{width:100%;border-collapse:collapse;font-size:15px}
+.med th,.med td{padding:10px 12px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+.med th{font-size:12px;color:var(--mut);font-weight:600;border-top:0}
+.med td:first-child,.med th:first-child{text-align:left}
+.regs .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}
+.regs .it:first-child{border-top:0}
+.regs{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:16px}
+.regs .del{flex:none;background:none;border:1px solid var(--line);border-radius:10px;padding:7px 10px;color:var(--mut);font-size:13px}
+.regs .del.conf{border-color:#ff7b72;color:#ff7b72}
+.ev-h{margin:20px 0 8px;font-size:22px;text-transform:uppercase;letter-spacing:.03em}
+</style>
+<section id="evol" class="hide">
+  <h1 class="big" style="margin-bottom:8px">Evolução</h1>
+  <select id="ePessoa"></select>
+  <div class="ev-btns"><button class="btn" id="bPeso">⚖️ Pesar</button><button class="btn sec" id="bMed">📏 Medidas</button></div>
+  <div id="eForm"></div>
+
+  <h2 class="big ev-h">Peso</h2>
+  <div class="ev-top">
+    <div class="kpi"><span>Média desta semana</span><b class="big" id="kMed">—</b><span class="dl" id="kMedD"></span></div>
+    <div class="kpi2">
+      <div class="kpi"><span>Último peso</span><b class="big" id="kUlt">—</b></div>
+      <div class="kpi"><span>Desde o início</span><b class="big" id="kIni">—</b></div>
+    </div>
+  </div>
+  <div class="fig" id="gPeso"></div>
+  <div class="leg2"><span><i style="background:#5b5a57"></i>Pesagens</span><span><i style="background:var(--acc)"></i>Média semanal</span></div>
+
+  <h2 class="big ev-h">Medidas (cm)</h2>
+  <div class="med" id="tMed"></div>
+  <div class="chips" id="cMed"></div>
+  <div class="fig" id="gMed" style="height:180px"></div>
+
+  <h2 class="big ev-h">Registros</h2>
+  <div class="regs" id="eRegs"></div>
+</section>
+
 <!-- ARQUIVOS -->
 <style>
 .arq-cat{margin:18px 0 8px;font-size:20px;text-transform:uppercase;letter-spacing:.03em}
@@ -229,7 +295,7 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
 .conf{position:fixed;top:-20px;width:10px;height:16px;z-index:31;animation:cai 2.4s linear forwards;border-radius:2px}
 @keyframes cai{to{transform:translateY(110vh) rotate(720deg);opacity:.6}}
 nav{position:fixed;left:0;right:0;bottom:0;background:#141416ee;backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10}
-nav button{flex:1;border:0;background:none;padding:12px 0 14px;font-weight:700;color:var(--mut);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button{flex:1;border:0;background:none;padding:12px 0 14px;font-weight:700;color:var(--mut);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
 nav button.on{color:var(--acc)}
 </style>
@@ -245,6 +311,7 @@ nav button.on{color:var(--acc)}
 
 <nav id="abas" class="hide">
   <button data-a="hoje" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Hoje</button>
+  <button data-a="evol"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Evolução</button>
   <button data-a="hist"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Histórico</button>
   <button data-a="arqs"><svg viewBox="0 0 24 24"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/></svg>Arquivos</button>
 </nav>
@@ -271,7 +338,7 @@ const C=2*Math.PI*26;
 let ultAparelho='Esteira',aparelho='Esteira',me=null,perfis=[],sessao=null,ficha='A',proxFicha='A',reg={},ultima={},inicio=null,mesRef=new Date(),cardio=null,minutos=20,cdFotoArq=null,abriuTreino=false;
 
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}
-function tela(id){for(const s of ['carregando','login','nome','hoje','hist','arqs'])$(s).classList.toggle('hide',s!==id);$('abas').classList.toggle('hide',!['hoje','hist','arqs'].includes(id));for(const b of $('abas').children)b.classList.toggle('on',b.dataset.a===id)}
+function tela(id){for(const s of ['carregando','login','nome','hoje','hist','arqs','evol'])$(s).classList.toggle('hide',s!==id);$('abas').classList.toggle('hide',!['hoje','hist','arqs','evol'].includes(id));for(const b of $('abas').children)b.classList.toggle('on',b.dataset.a===id)}
 function anel(el,v,max){el.style.strokeDasharray=C;el.style.strokeDashoffset=C*(1-Math.min(v/max,1))}
 function num(v){if(v==null||String(v).trim()==='')return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?NaN:n}
 const meuNome=()=>(perfis.find(p=>p.user_id===me.id)||{}).nome||'';
@@ -519,7 +586,7 @@ async function abrirHist(){
 $('hPessoa').addEventListener('change',abrirHist);
 $('mAnt').addEventListener('click',()=>{mesRef=new Date(mesRef.getFullYear(),mesRef.getMonth()-1,1);abrirHist()});
 $('mProx').addEventListener('click',()=>{mesRef=new Date(mesRef.getFullYear(),mesRef.getMonth()+1,1);abrirHist()});
-$('abas').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.a;a==='hist'?abrirHist():a==='arqs'?abrirArqs():abrirHoje()});
+$('abas').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.a;a==='hist'?abrirHist():a==='arqs'?abrirArqs():a==='evol'?abrirEvol():abrirHoje()});
 
 /* ---------- ARQUIVOS ---------- */
 const CATS=['Plano alimentar','Exames','Outros'];
@@ -557,6 +624,123 @@ $('aLista').addEventListener('click',async ev=>{
   const {error}=await sb.storage.from('fotos').remove([b.dataset.p]);
   if(error){toast('Erro: '+error.message);return}
   toast('Apagado');abrirArqs();
+});
+
+
+/* ---------- EVOLUÇÃO ---------- */
+const MEDS=[['peito','Peito'],['cintura','Cintura'],['abdomen','Abdômen'],['quadril','Quadril'],['braco','Braço'],['coxa','Coxa']];
+let evP=[],evM=[],medSel='cintura',evFotoArq=null;
+const fmt=(v,d=1)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const segDe=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
+function delta(v,el,un){if(v==null||isNaN(v)){el.textContent='';el.className='dl';return}const r=Math.round(v*10)/10;el.textContent=(r>0?'▲ +':r<0?'▼ ':'= ')+fmt(Math.abs(r))+' '+un;el.className='dl '+(r<0?'dn':r>0?'up2':'eq')}
+async function abrirEvol(){
+  tela('evol');enchePessoas($('ePessoa'));
+  const uid=$('ePessoa').value;
+  const [a,b]=await Promise.all([
+    sb.from('pesagens').select('id,data,peso,foto').eq('user_id',uid).order('data',{ascending:true}),
+    sb.from('medidas').select('id,data,peito,cintura,abdomen,quadril,braco,coxa').eq('user_id',uid).order('data',{ascending:true})
+  ]);
+  evP=a.data||[];evM=b.data||[];renderEvol();
+}
+function semanas(){const g={};for(const p of evP){const s=segDe(p.data);(g[s]=g[s]||[]).push(Number(p.peso))}return Object.keys(g).sort().map(s=>({s,m:g[s].reduce((x,y)=>x+y,0)/g[s].length,n:g[s].length}))}
+function renderEvol(){
+  const sw=semanas();const atual=segDe(HOJE);
+  const esta=sw.find(w=>w.s===atual),ant=sw.filter(w=>w.s<atual).pop();
+  const ref=esta||sw[sw.length-1];
+  $('kMed').innerHTML=ref?fmt(ref.m)+'<small>kg</small>':'—';
+  if(esta&&ant)delta(esta.m-ant.m,$('kMedD'),'kg vs semana passada');else{$('kMedD').textContent=esta?esta.n+(esta.n>1?' pesagens':' pesagem')+' nesta semana':(ref?'última semana com registro':'');$('kMedD').className='dl eq'}
+  const ult=evP[evP.length-1],pri=evP[0];
+  $('kUlt').innerHTML=ult?fmt(ult.peso)+'<small>kg</small>':'—';
+  const di=ult&&pri&&ult!==pri?Number(ult.peso)-Number(pri.peso):null;
+  $('kIni').innerHTML=di==null?'—':`<span class="${di<0?'dn':di>0?'up2':'eq'}" style="font-size:inherit;display:inline">${di>0?'+':''}${fmt(di)}</span><small>kg</small>`;
+  // medidas tabela
+  if(evM.length){const f=evM[0],l=evM[evM.length-1];
+    $('tMed').innerHTML='<table><tr><th>Medida</th><th>Início</th><th>Atual</th><th>Dif.</th></tr>'+MEDS.map(([k,n])=>{const d=(l[k]!=null&&f[k]!=null)?Number(l[k])-Number(f[k]):null;return `<tr><td>${n}</td><td>${fmt(f[k])}</td><td><b>${fmt(l[k])}</b></td><td class="${d<0?'dn':d>0?'up2':'eq'}">${d==null||evM.length<2?'—':(d>0?'+':'')+fmt(d)}</td></tr>`}).join('')+'</table>';
+  } else $('tMed').innerHTML='<div class="regs" style="margin:0;border:0"><div class="it"><span class="mut">Nenhuma medida ainda. Toque em 📏 Medidas.</span></div></div>';
+  $('cMed').innerHTML=MEDS.map(([k,n])=>`<button data-k="${k}" class="${k===medSel?'on':''}">${n}</button>`).join('');
+  // registros
+  const regs=[...evP.map(p=>({t:'p',d:p.data,id:p.id,txt:'⚖️ '+fmt(p.peso)+' kg'+(p.foto?' · 📷':'')})),...evM.map(m=>({t:'m',d:m.data,id:m.id,txt:'📏 '+MEDS.filter(([k])=>m[k]!=null).map(([k,n])=>n+' '+fmt(m[k])).join(' · ')}))].sort((x,y)=>y.d.localeCompare(x.d)).slice(0,30);
+  $('eRegs').innerHTML=regs.length?regs.map(r=>{const [y,mm,dd]=r.d.split('-');return `<div class="it"><div><b>${dd}/${mm}</b><div class="mut" style="font-size:14px">${esc(r.txt)}</div></div><button class="del" data-t="${r.t}" data-id="${r.id}">Apagar</button></div>`}).join(''):'<div class="it"><span class="mut">Nenhum registro ainda.</span></div>';
+  desenhar();
+}
+function linha(box,series,opts){
+  const W=box.clientWidth,H=box.clientHeight;if(!W)return;
+  const pts=series.flatMap(s=>s.pts);
+  if(pts.length<1){box.innerHTML=`<div class="vz">${opts.vazio}</div>`;return}
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  let x0=Math.min(...xs),x1=Math.max(...xs);if(x0===x1){x0-=864e5*3;x1+=864e5*3}
+  let y0=Math.min(...ys),y1=Math.max(...ys);const pd=Math.max(.5,(y1-y0)*.15);y0-=pd;y1+=pd;
+  const L=44,R=14,T=14,B=26;
+  const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>T+(1-(y-y0)/(y1-y0))*(H-T-B);
+  let g='';
+  for(let i=0;i<=3;i++){const v=y0+(y1-y0)*i/3;const yy=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#2c2c30"/><text x="${L-6}" y="${yy+4}" fill="#9b9a96" font-size="11" text-anchor="end">${fmt(v)}</text>`}
+  const dt=x=>{const d=new Date(x);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+  g+=`<text x="${L}" y="${H-8}" fill="#9b9a96" font-size="11">${dt(x0)}</text><text x="${W-R}" y="${H-8}" fill="#9b9a96" font-size="11" text-anchor="end">${dt(x1)}</text>`;
+  for(const s of series){
+    if(s.pts.length>1&&s.line)g+=`<polyline fill="none" stroke="${s.cor}" stroke-width="${s.w||3}" stroke-linejoin="round" stroke-linecap="round" points="${s.pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>`;
+    if(s.dot)for(const p of s.pts)g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${s.r||3.5}" fill="${s.cor}"/>`;
+  }
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+function desenhar(){
+  const ts=k=>new Date(k+'T12:00:00').getTime();
+  linha($('gPeso'),[
+    {pts:evP.map(p=>({x:ts(p.data),y:Number(p.peso)})),cor:'#5b5a57',dot:true,line:true,w:1.5},
+    {pts:semanas().map(w=>({x:ts(w.s)+3*864e5,y:w.m})),cor:'#ff6a2b',dot:true,line:true,w:3.5,r:4.5}
+  ],{vazio:'Registre o peso 3 a 4 vezes por semana.<br>O gráfico aparece aqui.'});
+  linha($('gMed'),[{pts:evM.filter(m=>m[medSel]!=null).map(m=>({x:ts(m.data),y:Number(m[medSel])})),cor:'#38b6ff',dot:true,line:true,w:3}],
+    {vazio:'Sem registros de '+(MEDS.find(m=>m[0]===medSel)||['',''])[1].toLowerCase()+' ainda.'});
+}
+new ResizeObserver(()=>{if(!$('evol').classList.contains('hide'))desenhar()}).observe($('gPeso'));
+$('ePessoa').addEventListener('change',()=>{$('eForm').innerHTML='';abrirEvol()});
+$('cMed').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;medSel=b.dataset.k;for(const x of $('cMed').children)x.classList.toggle('on',x===b);desenhar()});
+$('bPeso').onclick=()=>{
+  evFotoArq=null;const ult=evP[evP.length-1];
+  $('eForm').innerHTML=`<div class="form"><h3 class="big">Registrar peso</h3><div class="grid2">
+    <label class="cx"><span>Peso (kg)</span><input id="fPeso" inputmode="decimal" placeholder="${ult?esc(fmt(ult.peso)):'0,0'}"></label>
+    <label class="cx"><span>Data</span><input id="fData" type="date" value="${HOJE}" max="${HOJE}"></label></div>
+    <label class="cx" style="margin-top:8px;cursor:pointer"><span>Foto da balança (opcional)</span><input type="file" accept="image/*" capture="environment" id="fFoto" style="font-size:14px"></label>
+    <div class="fbtns"><button class="btn sec" id="fCan">Cancelar</button><button class="btn" id="fOk">Salvar</button></div></div>`;
+  $('fFoto').onchange=e=>{evFotoArq=e.target.files[0]||null};
+  $('fCan').onclick=()=>{$('eForm').innerHTML=''};
+  $('fOk').onclick=salvarPeso;$('fPeso').focus();
+};
+async function salvarPeso(){
+  const v=num($('fPeso').value);const d=$('fData').value||HOJE;
+  if(v==null||Number.isNaN(v)||v<20||v>300){toast('Digite o peso em kg, ex.: 91,4');return}
+  const uid=$('ePessoa').value;$('fOk').disabled=true;
+  let foto=null;
+  if(evFotoArq){const blob=await reduzir(evFotoArq);const path=uid+'/peso-'+d+'-'+Date.now()+'.jpg';const {error}=await sb.storage.from('fotos').upload(path,blob,{contentType:'image/jpeg'});if(!error)foto=path}
+  const row={user_id:uid,data:d,peso:v};if(foto)row.foto=foto;
+  const {error}=await sb.from('pesagens').upsert(row,{onConflict:'user_id,data'});
+  if(error){toast('Não salvou: '+error.message);$('fOk').disabled=false;return}
+  toast('Peso salvo ✓');$('eForm').innerHTML='';abrirEvol();
+}
+$('bMed').onclick=()=>{
+  const ult=evM[evM.length-1]||{};
+  $('eForm').innerHTML=`<div class="form"><h3 class="big">Registrar medidas (cm)</h3><div class="grid2">
+    ${MEDS.map(([k,n])=>`<label class="cx"><span>${n}</span><input data-m="${k}" inputmode="decimal" placeholder="${ult[k]!=null?esc(fmt(ult[k])):'—'}"></label>`).join('')}
+    <label class="cx"><span>Data</span><input id="fDataM" type="date" value="${HOJE}" max="${HOJE}"></label></div>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">Meça sempre no mesmo horário (de manhã, em jejum) e no mesmo lado do corpo. Pode deixar em branco o que não mediu.</p>
+    <div class="fbtns"><button class="btn sec" id="fCanM">Cancelar</button><button class="btn" id="fOkM">Salvar</button></div></div>`;
+  $('fCanM').onclick=()=>{$('eForm').innerHTML=''};
+  $('fOkM').onclick=salvarMed;
+};
+async function salvarMed(){
+  const row={user_id:$('ePessoa').value,data:$('fDataM').value||HOJE};let algum=false;
+  for(const i of document.querySelectorAll('input[data-m]')){const v=num(i.value);if(Number.isNaN(v)){toast('Digite só números');return}if(v!=null){row[i.dataset.m]=v;algum=true}}
+  if(!algum){toast('Preencha pelo menos uma medida');return}
+  $('fOkM').disabled=true;
+  const {error}=await sb.from('medidas').upsert(row,{onConflict:'user_id,data'});
+  if(error){toast('Não salvou: '+error.message);$('fOkM').disabled=false;return}
+  toast('Medidas salvas ✓');$('eForm').innerHTML='';abrirEvol();
+}
+$('eRegs').addEventListener('click',async ev=>{
+  const b=ev.target.closest('.del');if(!b)return;
+  if(!b.classList.contains('conf')){b.classList.add('conf');b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){b.classList.remove('conf');b.textContent='Apagar'}},4000);return}
+  const {error}=await sb.from(b.dataset.t==='p'?'pesagens':'medidas').delete().eq('id',b.dataset.id);
+  if(error){toast('Erro: '+error.message);return}
+  toast('Apagado');abrirEvol();
 });
 
 /* ---------- CRONÔMETRO DE DESCANSO ---------- */

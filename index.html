@@ -504,7 +504,14 @@ function formCardio(c){
   $('aps').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;aparelho=b.dataset.a;for(const x of $('aps').children)x.classList.toggle('on',x===b)};
   $('mMenos').onclick=()=>{minutos=Math.max(5,minutos-5);$('mVal').textContent=minutos};
   $('mMais').onclick=()=>{minutos=Math.min(180,minutos+5);$('mVal').textContent=minutos};
-  $('cdFoto').onchange=ev=>{const f=ev.target.files[0];if(!f)return;cdFotoArq=f;const u=URL.createObjectURL(f);const l=$('cdFotoL');l.querySelector('span').classList.add('hide');let im=l.querySelector('img');if(!im){im=document.createElement('img');l.appendChild(im)}im.src=u};
+  $('cdFoto').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;cdFotoArq=f;const u=URL.createObjectURL(f);const l=$('cdFotoL');l.querySelector('span').classList.add('hide');let im=l.querySelector('img');if(!im){im=document.createElement('img');l.appendChild(im)}im.src=u;
+    toast('Lendo o painel…');
+    try{const r=await lerFotoIA(f,'esteira');let n=0;
+      if(r.minutos){minutos=Math.round(r.minutos);$('mVal').textContent=minutos;n++}
+      if(r.km!=null){$('cdKm').value=String(r.km).replace('.',',');n++}
+      if(r.kcal!=null){$('cdKcal').value=Math.round(r.kcal);n++}
+      toast(n?'Painel lido ✓ Confira os números':'Não achei números na foto. Preencha à mão.')}
+    catch(e){toast('Não consegui ler a foto. Preencha à mão.')}};
   $('cdSalvar').onclick=salvarCardio;
 }
 async function reduzir(file){
@@ -908,8 +915,8 @@ $('pnX').onclick=()=>{if(pnCtx&&pnCtx.voltar){const v=pnCtx.voltar;pnCtx.voltar=
 function kRow(x){return `<span class="k">${x.kcal!=null?r0(x.kcal)+' kcal':'—'}<br>${x.prot!=null?r1(x.prot)+' g prot':''}</span>`}
 function abrirBusca(ctx){
   pnCtx=ctx;const titulo=ctx.modo==='marmita'?'Ingrediente da marmita':'Adicionar · '+REFS.find(r=>r[0]===ctx.ref)[1];
-  pnAbre(titulo,`<div class="busca"><input id="bq" placeholder="Buscar alimento (ex.: arroz cozido)" autocomplete="off"><button id="bBar" aria-label="Ler código de barras">📷</button></div><div class="res" id="bRes"></div><button class="btn sec" id="bNovo" style="margin-top:12px">＋ Criar alimento (dados do rótulo)</button>`);
-  $('bq').oninput=listaBusca;$('bBar').onclick=lerCodigo;$('bNovo').onclick=()=>formAlimento({});
+  pnAbre(titulo,`<div class="busca"><input id="bq" placeholder="Buscar alimento (ex.: arroz cozido)" autocomplete="off"><button id="bBar" aria-label="Ler código de barras">📷</button></div>${ctx.modo==='diario'?'<button class="btn" id="bFoto" style="margin-bottom:6px">📸 Foto do prato</button><input id="fDica" placeholder="Dica opcional (ex.: 4 colheres de arroz)" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink);font-size:15px;margin-bottom:4px">':''}<div class="res" id="bRes"></div><button class="btn sec" id="bNovo" style="margin-top:12px">＋ Criar alimento (dados do rótulo)</button>`);
+  $('bq').oninput=listaBusca;$('bBar').onclick=lerCodigo;$('bNovo').onclick=()=>formAlimento({});if($('bFoto'))$('bFoto').onclick=()=>fotoPrato(ctx);
   listaBusca();
 }
 async function listaBusca(){
@@ -1068,6 +1075,46 @@ function editaMetas(){
     if(error){toast('Erro: '+error.message);return}toast('Metas salvas ✓');pnFecha();abrirComida()};
 }
 $('cMetas').onclick=editaMetas;$('cResumo').onclick=editaMetas;
+
+/* ---------- FOTO COM IA (prato e esteira) ---------- */
+function b64De(blob){return new Promise((ok,erro)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=erro;fr.readAsDataURL(blob)})}
+async function lerFotoIA(file,tipo,dica){
+  const blob=await reduzir(file);const imagem=await b64De(blob);
+  const {data,error}=await sb.functions.invoke('foto-ia',{body:{imagem,tipo,dica:dica||''}});
+  if(error){let msg=error.message;try{const c=await error.context.json();if(c&&c.erro)msg=c.erro}catch(e){}throw new Error(msg)}
+  if(data&&data.erro)throw new Error(data.erro);
+  return data;
+}
+function fotoPrato(ctx){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+    $('pnB').innerHTML='<div class="qt" style="text-align:center"><p class="big" style="font-size:22px;margin:10px 0">📸 Analisando o prato…</p><p class="mut">Leva uns segundos.</p></div>';
+    pnCtx={...ctx,voltar:()=>{pnCtx=ctx;abrirBusca(ctx)}};
+    try{const r=await lerFotoIA(f,'prato',$('fDica')?$('fDica').value:'');revisaFoto(ctx,(r.itens||[]).filter(i=>i&&i.nome),r.obs||'')}
+    catch(e){$('pnB').innerHTML=`<div class="qt"><p>Não consegui analisar a foto.</p><p class="mut" style="font-size:13px">${esc(e.message)}</p><button class="btn sec" id="fVolta">Voltar</button></div>`;$('fVolta').onclick=()=>{pnCtx=ctx;abrirBusca(ctx)}}
+  };
+  inp.click();
+}
+function revisaFoto(ctx,itens,obs){
+  const base=itens.map(i=>{const g=Number(i.gramas)||100;return {nome:String(i.nome),g0:g,g,k:Number(i.kcal)||0,p:Number(i.prot)||0,c:Number(i.carb)||0,o:Number(i.gord)||0}});
+  const desenha=()=>{
+    const T={k:0,p:0};for(const i of base){const f=i.g/i.g0;T.k+=i.k*f;T.p+=i.p*f}
+    $('pnB').innerHTML=`<div class="qt"><h3 class="big">Estimativa da foto</h3><p class="mut" style="font-size:13px;margin:4px 0 8px">Confira e ajuste as gramas. É uma estimativa: pode variar uns 20–30%.${obs?'<br>💡 '+esc(obs):''}</p>`+
+      (base.length?base.map((i,ix)=>{const f=i.g/i.g0;return `<div class="mi-it"><span style="flex:1">${esc(i.nome)}<br><small class="mut">${r0(i.k*f)} kcal · ${r1(i.p*f)} g prot</small></span><input data-g="${ix}" inputmode="decimal" value="${r0(i.g)}" style="width:74px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--ink);text-align:center;font-size:16px;font-weight:700"><small class="mut">g</small><button data-x="${ix}">✕</button></div>`}).join(''):'<p class="mut">Nenhum alimento identificado. Tente outra foto com o prato inteiro aparecendo.</p>')+
+      `<div class="tot" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><b class="big">${r0(T.k)}</b><span>kcal no total</span></div><div><b class="big">${r1(T.p)}</b><span>g de proteína</span></div></div>
+      <button class="btn" id="fAdd" ${base.length?'':'disabled'}>Adicionar tudo</button><button class="btn sec" id="fOutra" style="margin-top:8px">Tirar outra foto</button></div>`;
+    const sincG=()=>$('pnB').querySelectorAll('[data-g]').forEach(el=>{const v=num(el.value);if(v&&v>0)base[+el.dataset.g].g=v});
+    $('pnB').querySelectorAll('[data-g]').forEach(el=>el.onchange=()=>{sincG();setTimeout(desenha,0)});
+    $('pnB').querySelectorAll('[data-x]').forEach(el=>el.onclick=()=>{base.splice(+el.dataset.x,1);desenha()});
+    $('fOutra').onclick=()=>fotoPrato(ctx);
+    $('fAdd').onclick=async()=>{sincG();$('fAdd').disabled=true;
+      const rows=base.map(i=>{const f=i.g/i.g0;return {nome:i.nome,quantidade:'📸 ~'+r0(i.g)+' g (estimado pela foto)',gramas:r0(i.g),kcal:r1(i.k*f),prot:r1(i.p*f),carb:r1(i.c*f),gord:r1(i.o*f),user_id:$('cPessoa').value,data:cDia,refeicao:ctx.ref}});
+      const {error}=await sb.from('diario').insert(rows);
+      if(error){toast('Erro: '+error.message);$('fAdd').disabled=false;return}
+      toast('Refeição adicionada ✓');pnFecha();abrirComida()};
+  };
+  desenha();
+}
 
 /* ---------- CRONÔMETRO DE DESCANSO ---------- */
 let tmFim=0,tmInt=null,tmAvisou=false;

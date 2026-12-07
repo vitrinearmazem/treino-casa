@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Treino Casa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -73,12 +76,17 @@ button{cursor:pointer;color:inherit}
 .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
 .top small{display:block;color:var(--mut);font-size:15px}
 .sair{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--mut);font-size:14px}
-.semana{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
-.anel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px}
-.anel svg{width:58px;height:58px;flex:none;transform:rotate(-90deg)}
-.anel circle{fill:none;stroke-width:7}.anel .bgc{stroke:var(--card2)}
-.anel .fg{stroke-linecap:round;transition:stroke-dashoffset .6s ease}
-.anel b{display:block;font-size:26px}.anel span{font-size:13px;color:var(--mut)}
+.semana{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 12px 12px;margin-bottom:6px}
+.dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.dia{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--mut);font-weight:600}
+.bola{width:38px;height:38px;border-radius:50%;border:2px solid #3a3a3f;display:grid;place-items:center;font-size:15px}
+.bola.m{background:var(--acc);border-color:var(--acc)}
+.bola.c{background:var(--cardio);border-color:var(--cardio)}
+.bola.mc{background:linear-gradient(135deg,var(--acc) 50%,var(--cardio) 50%);border-color:transparent}
+.dia.hj{color:var(--ink)}.dia.hj .bola{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.cont{display:flex;justify-content:center;gap:18px;margin-top:12px;font-size:14px;color:var(--mut)}
+.cont b{color:var(--ink);font-size:16px}
+.cont i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .sec-t{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px}
 .sec-t h2{font-size:22px;letter-spacing:.03em;text-transform:uppercase}
 .pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--card2);color:var(--mut)}
@@ -92,6 +100,7 @@ button{cursor:pointer;color:inherit}
 .minu{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 14px}
 .minu button{width:52px;height:52px;border-radius:50%;border:1px solid #29506a;background:#0e2534;font-size:26px;font-weight:700}
 .minu .v{text-align:center;width:120px}.minu .v b{font-size:56px;display:block}.minu .v span{font-size:13px;color:#8fb7cf;text-transform:uppercase;letter-spacing:.08em}
+.aps{display:flex;gap:6px;margin:0 0 12px}.aps button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid #29506a;background:#0e2534;color:#8fb7cf;font-weight:700;font-size:15px}.aps button.on{background:var(--cardio);border-color:var(--cardio);color:#001726}
 .cd-campos{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:12px}
 .cd-campos label{background:#0e2534;border:1px solid #1f3b4f;border-radius:12px;padding:8px 10px}
 .cd-campos label span{display:block;font-size:12px;color:#8fb7cf}
@@ -146,10 +155,8 @@ details.como ol{margin:6px 0 10px;padding-left:20px;color:#dcdbd7}
 </style>
 <section id="hoje" class="hide">
   <div class="top"><div><small id="hData"></small><h1 class="big" id="hOla">Bom dia</h1></div><button class="sair" id="sair">Sair</button></div>
-  <div class="semana">
-    <div class="anel"><svg viewBox="0 0 64 64"><circle class="bgc" cx="32" cy="32" r="26"/><circle class="fg" id="aMus" cx="32" cy="32" r="26" stroke="var(--acc)"/></svg><div><b class="big" id="tMus">0/3</b><span>musculação</span></div></div>
-    <div class="anel"><svg viewBox="0 0 64 64"><circle class="bgc" cx="32" cy="32" r="26"/><circle class="fg" id="aCar" cx="32" cy="32" r="26" stroke="var(--cardio)"/></svg><div><b class="big" id="tCar">0/7</b><span>cardio na semana</span></div></div>
-  </div>
+  <div class="semana"><div class="dias" id="dias"></div>
+    <div class="cont"><span><i style="background:var(--acc)"></i>Musculação <b id="tMus">0/3</b></span><span><i style="background:var(--cardio)"></i>Cardio <b id="tCar">0/7</b></span></div></div>
 
   <div class="sec-t"><h2 class="big">Cardio</h2><span class="pill" id="streak">—</span></div>
   <div id="cardioBox"></div>
@@ -185,6 +192,31 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
   <div class="lst" id="hLista"></div>
 </section>
 
+<!-- ARQUIVOS -->
+<style>
+.arq-cat{margin:18px 0 8px;font-size:20px;text-transform:uppercase;letter-spacing:.03em}
+.arq{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.arq .it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.arq .it:first-child{border-top:0}
+.arq .ic{width:40px;height:40px;border-radius:12px;background:var(--card2);display:grid;place-items:center;flex:none;font-size:18px}
+.arq .nm{flex:1;min-width:0}.arq .nm a{color:var(--ink);font-weight:600;text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arq .nm span{font-size:13px;color:var(--mut)}
+.arq .del{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--mut);font-size:13px}
+.arq .del.conf{border-color:#ff7b72;color:#ff7b72}
+.arq .vz{padding:14px;color:var(--mut);font-size:14px}
+.up{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0 4px}
+.up select{margin:0}
+.up label{display:flex;align-items:center;justify-content:center;padding:0 16px;border-radius:12px;background:var(--acc);color:#140800;font-weight:700;cursor:pointer}
+.up input{display:none}
+</style>
+<section id="arqs" class="hide">
+  <h1 class="big" style="margin-bottom:8px">Arquivos</h1>
+  <p class="mut" style="margin:0 0 6px">Plano alimentar, exames e documentos. Só vocês dois veem.</p>
+  <select id="aPessoa"></select>
+  <div class="up"><select id="aCatUp"><option>Plano alimentar</option><option>Exames</option><option>Outros</option></select><label>+ Enviar<input type="file" id="aFile" accept="application/pdf,image/*"></label></div>
+  <div id="aLista"></div>
+</section>
+
 </div>
 
 <!-- COMEMORAÇÃO -->
@@ -201,11 +233,20 @@ nav button{flex:1;border:0;background:none;padding:12px 0 14px;font-weight:700;c
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
 nav button.on{color:var(--acc)}
 </style>
+<style>
+.timer{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:15;max-width:536px;margin:0 auto;background:#26170f;border:1px solid #6b3418;border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px #000c}
+.timer .t{flex:1}.timer .t span{display:block;font-size:12px;color:var(--acc2);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.timer .t b{font-size:34px;line-height:1}
+.timer button{min-width:48px;height:44px;border-radius:12px;border:1px solid #6b3418;background:#1a100a;font-weight:700}
+.timer.fim{background:#123321;border-color:var(--ok)}.timer.fim .t span{color:var(--ok)}
+</style>
+<div class="timer hide" id="timer"><div class="t"><span id="tmLbl">Descanso</span><b class="big" id="tmVal">1:30</b></div><button id="tmM">−15</button><button id="tmP">+15</button><button id="tmX">Pular</button></div>
 <div class="festa hide" id="festa"><div class="box"><div class="big">MANDOU<br>BEM!</div><p class="mut" id="fTxt"></p><div class="res" id="fRes"></div><button class="btn" id="fOk">Fechar</button></div></div>
 
 <nav id="abas" class="hide">
   <button data-a="hoje" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Hoje</button>
   <button data-a="hist"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Histórico</button>
+  <button data-a="arqs"><svg viewBox="0 0 24 24"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/></svg>Arquivos</button>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -227,10 +268,10 @@ const CHK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const RUN='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#38b6ff" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-3 4 1 2 3 3 1M11 9l-2 6"/></svg>';
 const C=2*Math.PI*26;
 
-let me=null,perfis=[],sessao=null,ficha='A',proxFicha='A',reg={},ultima={},inicio=null,mesRef=new Date(),cardio=null,minutos=20,cdFotoArq=null,abriuTreino=false;
+let ultAparelho='Esteira',aparelho='Esteira',me=null,perfis=[],sessao=null,ficha='A',proxFicha='A',reg={},ultima={},inicio=null,mesRef=new Date(),cardio=null,minutos=20,cdFotoArq=null,abriuTreino=false;
 
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}
-function tela(id){for(const s of ['carregando','login','nome','hoje','hist'])$(s).classList.toggle('hide',s!==id);$('abas').classList.toggle('hide',!(id==='hoje'||id==='hist'));for(const b of $('abas').children)b.classList.toggle('on',b.dataset.a===id)}
+function tela(id){for(const s of ['carregando','login','nome','hoje','hist','arqs'])$(s).classList.toggle('hide',s!==id);$('abas').classList.toggle('hide',!['hoje','hist','arqs'].includes(id));for(const b of $('abas').children)b.classList.toggle('on',b.dataset.a===id)}
 function anel(el,v,max){el.style.strokeDasharray=C;el.style.strokeDashoffset=C*(1-Math.min(v/max,1))}
 function num(v){if(v==null||String(v).trim()==='')return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?NaN:n}
 const meuNome=()=>(perfis.find(p=>p.user_id===me.id)||{}).nome||'';
@@ -270,7 +311,7 @@ async function abrirHoje(){
   const [ses,prim,car]=await Promise.all([
     sb.from('sessoes').select('id,data,ficha,concluido').eq('user_id',me.id).order('data',{ascending:false}).limit(60),
     sb.from('sessoes').select('data').eq('user_id',me.id).order('data',{ascending:true}).limit(1),
-    sb.from('cardio').select('id,data,minutos,km,kcal,foto').eq('user_id',me.id).gte('data',ymd(ini60)).order('data',{ascending:false})
+    sb.from('cardio').select('id,data,minutos,km,kcal,foto,aparelho').eq('user_id',me.id).gte('data',ymd(ini60)).order('data',{ascending:false})
   ]);
   const lista=ses.data||[];const cl=car.data||[];
   inicio=prim.data&&prim.data[0]?prim.data[0].data:HOJE;
@@ -281,8 +322,13 @@ async function abrirHoje(){
   // semana
   const mus=lista.filter(s=>s.concluido&&s.data>=segStr).length;
   const cs=cl.filter(c=>c.data>=segStr).length;
-  $('tMus').textContent=mus+'/3';anel($('aMus'),mus,3);
-  $('tCar').textContent=cs+'/7';anel($('aCar'),cs,7);
+  $('tMus').textContent=mus+'/3';$('tCar').textContent=cs+'/7';
+  const mSet=new Set(lista.filter(s=>s.concluido).map(s=>s.data)),cSet=new Set(cl.map(c=>c.data));
+  let dh='';const L=['S','T','Q','Q','S','S','D'];
+  for(let i=0;i<7;i++){const dd=new Date(seg);dd.setDate(seg.getDate()+i);const k=ymd(dd);const m=mSet.has(k),c=cSet.has(k);
+    dh+=`<div class="dia${k===HOJE?' hj':''}"><span class="bola${m&&c?' mc':m?' m':c?' c':''}">${m||c?'✓':''}</span>${L[i]}</div>`}
+  $('dias').innerHTML=dh;
+  ultAparelho=(cl.find(c=>c.aparelho)||{}).aparelho||'Esteira';
   // sequência de cardio
   const dias=new Set(cl.map(c=>c.data));let st=0;const x=new Date();if(!dias.has(HOJE))x.setDate(x.getDate()-1);
   while(dias.has(ymd(x))){st++;x.setDate(x.getDate()-1)}
@@ -304,15 +350,16 @@ async function renderCardio(){
   if(cardio){
     let foto='';
     if(cardio.foto){const {data}=await sb.storage.from('fotos').createSignedUrl(cardio.foto,3600);if(data)foto=`<img src="${esc(data.signedUrl)}" alt="Foto da esteira" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:12px">`}
-    b.innerHTML=`<div class="cardio done"><div class="cd-h"><div class="cd-ic">${RUN}</div><div><b>Esteira feita ✓</b><span>Cardio de hoje registrado</span></div></div>
+    b.innerHTML=`<div class="cardio done"><div class="cd-h"><div class="cd-ic">${RUN}</div><div><b>${esc(cardio.aparelho||'Esteira')} feito ✓</b><span>Cardio de hoje registrado</span></div></div>
       <div class="cd-ok"><div><b class="big">${esc(cardio.minutos??'—')}</b><span>minutos</span></div><div><b class="big">${esc(cardio.km??'—')}</b><span>km</span></div><div><b class="big">${esc(cardio.kcal??'—')}</b><span>kcal</span></div></div>
       ${foto}<button class="btn sec" id="cdEdit">Editar</button></div>`;
-    $('cdEdit').onclick=()=>{minutos=cardio.minutos||20;formCardio(cardio)};
-  } else formCardio(null);
+    $('cdEdit').onclick=()=>{minutos=cardio.minutos||20;aparelho=cardio.aparelho||ultAparelho;formCardio(cardio)};
+  } else {aparelho=ultAparelho;formCardio(null);}
 }
 function formCardio(c){
   cdFotoArq=null;
-  $('cardioBox').innerHTML=`<div class="cardio"><div class="cd-h"><div class="cd-ic">${RUN}</div><div><b>Esteira</b><span>Meta: 20 min todo dia</span></div></div>
+  $('cardioBox').innerHTML=`<div class="cardio"><div class="cd-h"><div class="cd-ic">${RUN}</div><div><b>Cardio</b><span>Meta: 20 min todo dia</span></div></div>
+    <div class="aps" id="aps">${['Esteira','Elíptico','Bike'].map(a=>`<button data-a="${a}" class="${a===aparelho?'on':''}">${a}</button>`).join('')}</div>
     <div class="minu"><button id="mMenos" aria-label="Menos 5 minutos">−</button><div class="v"><b class="big" id="mVal">${minutos}</b><span>minutos</span></div><button id="mMais" aria-label="Mais 5 minutos">+</button></div>
     <div class="cd-campos">
       <label><span>km</span><input id="cdKm" inputmode="decimal" value="${esc(c&&c.km!=null?c.km:'')}" placeholder="0,0"></label>
@@ -320,6 +367,7 @@ function formCardio(c){
       <label class="foto-b" id="cdFotoL"><span>📷<br>foto</span><input type="file" accept="image/*" capture="environment" id="cdFoto"></label>
     </div>
     <button class="btn cd" id="cdSalvar">${c?'Salvar alterações':'Fiz o cardio'}</button></div>`;
+  $('aps').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;aparelho=b.dataset.a;for(const x of $('aps').children)x.classList.toggle('on',x===b)};
   $('mMenos').onclick=()=>{minutos=Math.max(5,minutos-5);$('mVal').textContent=minutos};
   $('mMais').onclick=()=>{minutos=Math.min(180,minutos+5);$('mVal').textContent=minutos};
   $('cdFoto').onchange=ev=>{const f=ev.target.files[0];if(!f)return;cdFotoArq=f;const u=URL.createObjectURL(f);const l=$('cdFotoL');l.querySelector('span').classList.add('hide');let im=l.querySelector('img');if(!im){im=document.createElement('img');l.appendChild(im)}im.src=u};
@@ -343,7 +391,7 @@ async function salvarCardio(){
     const {error}=await sb.storage.from('fotos').upload(path,blob,{contentType:'image/jpeg'});
     if(error){toast('Foto não subiu: '+error.message)}else foto=path;
   }
-  const {data,error}=await sb.from('cardio').upsert({data:HOJE,minutos,km,kcal:kcal==null?null:Math.round(kcal),foto},{onConflict:'user_id,data'}).select().single();
+  const {data,error}=await sb.from('cardio').upsert({data:HOJE,aparelho,minutos,km,kcal:kcal==null?null:Math.round(kcal),foto},{onConflict:'user_id,data'}).select().single();
   if(error){toast('Não salvou: '+error.message);bt.disabled=false;bt.textContent='Fiz o cardio';return}
   const novo=!cardio;cardio=data;
   if(novo){try{navigator.vibrate&&navigator.vibrate([30,40,30])}catch(e){};toast('Cardio feito! 🏃')}
@@ -415,7 +463,7 @@ $('musBox').addEventListener('click',async ev=>{
   if(inp&&inp.value!==''){const v=num(inp.value);if(!Number.isNaN(v))patch.carga=v}
   b.classList.toggle('on',patch.feito);
   if(!(await salvar(ex,s,patch))){b.classList.toggle('on',!patch.feito);return}
-  if(patch.feito)try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
+  if(patch.feito){try{navigator.vibrate&&navigator.vibrate(25)}catch(e){};tmInicia(90)}
   const e=EX.find(x=>x.id===ex);const n=nSeries(e);let todas=true;for(let i=1;i<=n;i++)if(!(reg[ex+'|'+i]&&reg[ex+'|'+i].feito))todas=false;
   const card=$('c_'+ex);
   if(todas!==card.classList.contains('done')){card.classList.toggle('done',todas);const ph=card.querySelector('.ph');const tk=ph.querySelector('.tk');if(todas&&!tk)ph.insertAdjacentHTML('beforeend','<span class="tk">✓</span>');if(!todas&&tk)tk.remove()}
@@ -435,7 +483,7 @@ async function finalizar(){
   let kg=0;for(const r of Object.values(reg))if(r.feito&&r.carga)kg+=Number(r.carga)*12;
   $('fTxt').textContent='Treino '+ficha+' concluído. Próximo: Treino '+(ficha==='A'?'B':'A')+'.';
   $('fRes').innerHTML=`<div><b class="big">${f}</b><span>séries</span></div><div><b class="big">${Math.round(kg).toLocaleString('pt-BR')}</b><span>kg levantados (aprox.)</span></div>`;
-  $('festa').classList.remove('hide');
+  tmPara();$('festa').classList.remove('hide');
   const cores=['#ff6a2b','#3ddc84','#38b6ff','#ffd23f','#f4f4f2'];
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<60;i++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cores[i%5];c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}
   try{navigator.vibrate&&navigator.vibrate([40,60,40,60,80])}catch(e){}
@@ -446,13 +494,13 @@ $('fOk').onclick=()=>{$('festa').classList.add('hide');abriuTreino=false;abrirHo
 async function abrirHist(){
   tela('hist');
   const sel=$('hPessoa');
-  if(!sel.options.length){for(const p of perfis){const o=document.createElement('option');o.value=p.user_id;o.textContent=p.user_id===me.id?p.nome+' (eu)':p.nome;sel.appendChild(o)}sel.value=me.id}
+  enchePessoas(sel);
   const y=mesRef.getFullYear(),m=mesRef.getMonth();
   $('mNome').textContent=MESES[m]+' '+y;
   const ini=ymd(new Date(y,m,1)),fim=ymd(new Date(y,m+1,0));
   const [s1,s2]=await Promise.all([
     sb.from('sessoes').select('id,data,ficha,concluido,series(feito)').eq('user_id',sel.value).gte('data',ini).lte('data',fim),
-    sb.from('cardio').select('data,minutos,km,kcal').eq('user_id',sel.value).gte('data',ini).lte('data',fim)
+    sb.from('cardio').select('data,aparelho,minutos,km,kcal').eq('user_id',sel.value).gte('data',ini).lte('data',fim)
   ]);
   const ss=s1.data||[],cc=s2.data||[];const mus={},car={};
   for(const s of ss)mus[s.data]=s;for(const c of cc)car[c.data]=c;
@@ -465,13 +513,66 @@ async function abrirHist(){
   const dias=[...new Set([...Object.keys(mus),...Object.keys(car)])].sort().reverse();
   $('hLista').innerHTML=dias.length?dias.map(k=>{const [,mm,dd]=k.split('-');const p=[];
     if(mus[k]){const f=(mus[k].series||[]).filter(x=>x.feito).length;p.push('💪 Treino '+esc(mus[k].ficha)+' · '+f+' séries')}
-    if(car[k])p.push('🏃 '+esc(car[k].minutos??'?')+' min'+(car[k].km!=null?' · '+esc(car[k].km)+' km':'')+(car[k].kcal!=null?' · '+esc(car[k].kcal)+' kcal':''));
+    if(car[k])p.push('🏃 '+esc(car[k].aparelho||'Cardio')+' · '+esc(car[k].minutos??'?')+' min'+(car[k].km!=null?' · '+esc(car[k].km)+' km':'')+(car[k].kcal!=null?' · '+esc(car[k].kcal)+' kcal':''));
     return `<div><b>${dd}/${mm}</b><span class="mut" style="text-align:right">${p.join('<br>')}</span></div>`}).join(''):'<div><span class="mut">Nada registrado neste mês.</span></div>';
 }
 $('hPessoa').addEventListener('change',abrirHist);
 $('mAnt').addEventListener('click',()=>{mesRef=new Date(mesRef.getFullYear(),mesRef.getMonth()-1,1);abrirHist()});
 $('mProx').addEventListener('click',()=>{mesRef=new Date(mesRef.getFullYear(),mesRef.getMonth()+1,1);abrirHist()});
-$('abas').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;b.dataset.a==='hist'?abrirHist():abrirHoje()});
+$('abas').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.a;a==='hist'?abrirHist():a==='arqs'?abrirArqs():abrirHoje()});
+
+/* ---------- ARQUIVOS ---------- */
+const CATS=['Plano alimentar','Exames','Outros'];
+const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9.]+/g,'-').replace(/^-+|-+$/g,'');
+function enchePessoas(sel){if(sel.options.length)return;for(const p of perfis){const o=document.createElement('option');o.value=p.user_id;o.textContent=p.user_id===me.id?p.nome+' (eu)':p.nome;sel.appendChild(o)}sel.value=me.id}
+async function abrirArqs(){
+  tela('arqs');enchePessoas($('aPessoa'));
+  const uid=$('aPessoa').value;let h='';
+  for(const cat of CATS){
+    const pasta=uid+'/arquivos/'+slug(cat);
+    const {data}=await sb.storage.from('fotos').list(pasta,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+    const itens=(data||[]).filter(f=>f.id);
+    let urls={};
+    if(itens.length){const {data:su}=await sb.storage.from('fotos').createSignedUrls(itens.map(f=>pasta+'/'+f.name),3600);(su||[]).forEach((s,i)=>urls[itens[i].name]=s.signedUrl)}
+    h+=`<h2 class="big arq-cat">${esc(cat)}</h2><div class="arq">`+(itens.length?itens.map(f=>{
+      const nome=f.name.replace(/^\d+-/,'');const pdf=/\.pdf$/i.test(f.name);const dt=f.created_at?new Date(f.created_at).toLocaleDateString('pt-BR'):'';
+      return `<div class="it"><span class="ic">${pdf?'📄':'🖼️'}</span><div class="nm"><a href="${esc(urls[f.name]||'#')}" target="_blank" rel="noopener">${esc(nome)}</a><span>${esc(dt)}</span></div><button class="del" data-p="${esc(pasta+'/'+f.name)}">Apagar</button></div>`}).join(''):'<div class="vz">Nada aqui ainda.</div>')+'</div>';
+  }
+  $('aLista').innerHTML=h;
+}
+$('aPessoa').addEventListener('change',abrirArqs);
+$('aFile').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  if(f.size>20*1024*1024){toast('Arquivo muito grande (máx. 20 MB)');return}
+  const uid=$('aPessoa').value;const cat=$('aCatUp').value;
+  const path=uid+'/arquivos/'+slug(cat)+'/'+Date.now()+'-'+(slug(f.name)||'arquivo');
+  toast('Enviando…');
+  const {error}=await sb.storage.from('fotos').upload(path,f,{contentType:f.type||'application/octet-stream'});
+  if(error){toast('Não enviou: '+error.message);return}
+  toast('Arquivo salvo ✓');abrirArqs();
+});
+$('aLista').addEventListener('click',async ev=>{
+  const b=ev.target.closest('.del');if(!b)return;
+  if(!b.classList.contains('conf')){b.classList.add('conf');b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){b.classList.remove('conf');b.textContent='Apagar'}},4000);return}
+  const {error}=await sb.storage.from('fotos').remove([b.dataset.p]);
+  if(error){toast('Erro: '+error.message);return}
+  toast('Apagado');abrirArqs();
+});
+
+/* ---------- CRONÔMETRO DE DESCANSO ---------- */
+let tmFim=0,tmInt=null,tmAvisou=false;
+function bip(){try{const ac=new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.2);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.22)})}catch(e){}}
+function tmTick(){
+  const r=Math.ceil((tmFim-Date.now())/1000);
+  if(r<=0){$('tmVal').textContent='0:00';$('tmLbl').textContent='Bora, próxima série!';$('timer').classList.add('fim');
+    if(!tmAvisou){tmAvisou=true;bip();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}setTimeout(tmPara,6000)}return}
+  $('tmVal').textContent=Math.floor(r/60)+':'+pad(r%60);
+}
+function tmInicia(seg){tmFim=Date.now()+seg*1000;tmAvisou=false;$('tmLbl').textContent='Descanso';$('timer').classList.remove('fim','hide');clearInterval(tmInt);tmInt=setInterval(tmTick,250);tmTick()}
+function tmPara(){clearInterval(tmInt);$('timer').classList.add('hide')}
+$('tmM').onclick=()=>{tmFim=Math.max(Date.now()+5000,tmFim-15000);tmTick()};
+$('tmP').onclick=()=>{tmFim+=15000;tmAvisou=false;$('timer').classList.remove('fim');$('tmLbl').textContent='Descanso';tmTick()};
+$('tmX').onclick=tmPara;
 
 boot();
 }

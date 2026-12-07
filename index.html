@@ -296,6 +296,33 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
 .regs .del.conf{border-color:#ff7b72;color:#ff7b72}
 .ev-h{margin:20px 0 8px;font-size:22px;text-transform:uppercase;letter-spacing:.03em}
 </style>
+<style>
+.ex-al{background:var(--card);border:1px solid var(--line);border-left:5px solid #ffb020;border-radius:18px;padding:14px 14px 12px;margin-bottom:10px}
+.ex-al.al{border-left-color:#ff5a4f}
+.ex-al .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ex-al .nm{font-weight:700;font-size:16px}.ex-al .rf{font-size:13px;color:var(--mut)}
+.ex-al .vl{font-size:30px;line-height:1;text-align:right;white-space:nowrap}.ex-al .vl small{font-size:13px;color:var(--mut);margin-left:3px}
+.xp{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;margin-top:4px}
+.xp.at{background:#3a2c08;color:#ffc94d}.xp.al{background:#3d1210;color:#ff8a80}.xp.ok{background:#0f2e1c;color:var(--ok)}.xp.lm{background:#2f2a12;color:#e8d36a}
+.ex-tend{font-size:13px;color:var(--mut);margin-top:6px}
+.ex-pm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.ex-pm div{background:var(--card2);border-radius:12px;padding:10px}
+.ex-pm b{display:block;font-size:13px;margin-bottom:4px}
+.ex-pm ul{margin:0;padding-left:16px;font-size:13px;line-height:1.4;color:#d6d5d1}
+.ex-pm .p b{color:#ff8a80}.ex-pm .m b{color:var(--ok)}
+.ex-nt{font-size:13px;color:var(--mut);margin-top:8px}
+.ex-svg{margin-top:10px}.ex-svg svg{width:100%;height:auto;display:block}
+.ex-g{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px}
+.ex-ls{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.ex-ls details{border-top:1px solid var(--line)}.ex-ls details:first-child{border-top:0}
+.ex-ls summary{display:flex;align-items:center;gap:10px;padding:12px 14px;list-style:none;cursor:pointer}
+.ex-ls summary::-webkit-details-marker{display:none}
+.ex-ls summary .n{flex:1;min-width:0}.ex-ls summary .v{font-weight:700;white-space:nowrap}.ex-ls summary .v small{color:var(--mut);font-weight:400;font-size:12px;margin-left:2px}
+.ex-ls .in{padding:0 14px 14px}
+.ex-ok{background:#0f2e1c;border:1px solid #1d5435;color:#bfeed2;border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:10px}
+.ex-col{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:14px}.ex-col:first-child{border-top:0}
+.ex-fg{font-size:13px;color:var(--mut);text-transform:uppercase;margin:12px 0 4px}
+</style>
 <section id="evol" class="hide">
   <h1 class="big" style="margin-bottom:8px">Evolução</h1>
   <select id="ePessoa"></select>
@@ -317,6 +344,11 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
   <div class="med" id="tMed"></div>
   <div class="chips" id="cMed"></div>
   <div class="fig" id="gMed" style="height:180px"></div>
+
+  <h2 class="big ev-h" id="exH">Exames de sangue</h2>
+  <button class="btn sec" id="bExame" style="margin-bottom:10px">🧪 Lançar exame</button>
+  <div id="exForm"></div>
+  <div id="exBox"></div>
 
   <h2 class="big ev-h">Registros</h2>
   <div class="regs" id="eRegs"></div>
@@ -710,11 +742,12 @@ function delta(v,el,un){if(v==null||isNaN(v)){el.textContent='';el.className='dl
 async function abrirEvol(){
   tela('evol');enchePessoas($('ePessoa'));
   const uid=$('ePessoa').value;
-  const [a,b]=await Promise.all([
+  const [a,b,c]=await Promise.all([
     sb.from('pesagens').select('id,data,peso,foto').eq('user_id',uid).order('data',{ascending:true}),
-    sb.from('medidas').select('id,data,peito,cintura,abdomen,quadril,braco,coxa').eq('user_id',uid).order('data',{ascending:true})
+    sb.from('medidas').select('id,data,peito,cintura,abdomen,quadril,braco,coxa').eq('user_id',uid).order('data',{ascending:true}),
+    sb.from('exames').select('data,marcador,valor').eq('user_id',uid).order('data',{ascending:true})
   ]);
-  evP=a.data||[];evM=b.data||[];renderEvol();
+  evP=a.data||[];evM=b.data||[];evX=(c&&c.data)||[];renderEvol();renderExames();
 }
 function semanas(){const g={};for(const p of evP){const s=segDe(p.data);(g[s]=g[s]||[]).push(Number(p.peso))}return Object.keys(g).sort().map(s=>({s,m:g[s].reduce((x,y)=>x+y,0)/g[s].length,n:g[s].length}))}
 function renderEvol(){
@@ -766,7 +799,7 @@ function desenhar(){
     {vazio:'Sem registros de '+(MEDS.find(m=>m[0]===medSel)||['',''])[1].toLowerCase()+' ainda.'});
 }
 new ResizeObserver(()=>{if(!$('evol').classList.contains('hide'))desenhar()}).observe($('gPeso'));
-$('ePessoa').addEventListener('change',()=>{$('eForm').innerHTML='';abrirEvol()});
+$('ePessoa').addEventListener('change',()=>{$('eForm').innerHTML='';$('exForm').innerHTML='';abrirEvol()});
 $('cMed').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;medSel=b.dataset.k;for(const x of $('cMed').children)x.classList.toggle('on',x===b);desenhar()});
 $('bPeso').onclick=()=>{
   evFotoArq=null;const ult=evP[evP.length-1];
@@ -817,6 +850,123 @@ $('eRegs').addEventListener('click',async ev=>{
   toast('Apagado');abrirEvol();
 });
 
+
+/* ---------- EXAMES ---------- */
+const DIETA_LDL={p:['Embutidos (salame, linguiça, mortadela, presunto)','Carne gorda, queijos amarelos, manteiga','Frituras e ultraprocessados','Sedentarismo e excesso de peso','Herança de família'],m:['Fibra todo dia: aveia, feijão, frutas, legumes','Trocar embutidos por frango, peixe e ovos','Azeite, castanhas e abacate no lugar da gordura animal','Esteira + musculação com regularidade','Perder gordura da barriga']};
+const DIETA_ACUCAR={p:['Açúcar, doces, refrigerante e suco','Excesso de pão branco, massa e arroz','Álcool','Gordura na barriga e sedentarismo','Sono ruim e estresse'],m:['Musculação: músculo “queima” o açúcar do sangue','10–15 min de caminhada/esteira depois das refeições','Proteína e fibra em toda refeição','Trocar refinados por integrais','Dormir 7–8 h']};
+const DIETA_FERRO={p:['Pouca carne, feijão e ovos na dieta','Perda de sangue ou doação recente'],m:['Carne vermelha magra 2–3x por semana','Feijão com uma fruta cítrica (laranja, limão) na refeição','Ovos']};
+const MK=[
+ {k:'ldl',g:'Colesterol e gorduras',n:'LDL (colesterol ruim)',u:'mg/dL',ref:'Ideal abaixo de 115',b:[[115,'ok','Ideal'],[160,'at','Acima do ideal'],[1e9,'al','Alto']],...DIETA_LDL,nt:'Se não baixar com dieta e exercício, o médico avalia remédio.'},
+ {k:'ct',g:'Colesterol e gorduras',n:'Colesterol total',u:'mg/dL',ref:'Abaixo de 190',b:[[190,'ok','Normal'],[240,'at','Acima do ideal'],[1e9,'al','Alto']],...DIETA_LDL,nt:'Acompanha o LDL: o que melhora um melhora o outro.'},
+ {k:'naohdl',g:'Colesterol e gorduras',n:'Colesterol não-HDL',u:'mg/dL',ref:'Ideal abaixo de 145',b:[[145,'ok','Ideal'],[190,'at','Acima do ideal'],[1e9,'al','Alto']],...DIETA_LDL,nt:'Soma de todo o colesterol “ruim” (LDL + VLDL).'},
+ {k:'hdl',g:'Colesterol e gorduras',n:'HDL (colesterol bom)',u:'mg/dL',ref:'Acima de 40 (quanto maior, melhor)',b:[[40,'at','Baixo'],[1e9,'ok','Bom']],p:['Sedentarismo','Excesso de açúcar e carboidrato refinado','Excesso de peso','Cigarro'],m:['Exercício aeróbico (esteira)','Azeite, castanhas e peixe','Perder gordura']},
+ {k:'tg',g:'Colesterol e gorduras',n:'Triglicerídeos',u:'mg/dL',ref:'Abaixo de 150',b:[[150,'ok','Normal'],[200,'at','Acima do ideal'],[1e9,'al','Alto']],p:['Açúcar, doces e refrigerante','Álcool (principalmente cerveja)','Muito pão branco e massa','Comer muito à noite'],m:['Cortar açúcar e álcool','Exercício','Peixe e fibras','Perder peso']},
+ {k:'a1c',g:'Açúcar no sangue',n:'Hemoglobina glicada',u:'%',ref:'Abaixo de 5,7',b:[[5.7,'ok','Normal'],[6.5,'at','Risco aumentado'],[1e9,'al','Faixa de diabetes']],...DIETA_ACUCAR,nt:'Mostra a média do açúcar no sangue dos últimos ~3 meses.'},
+ {k:'glic',g:'Açúcar no sangue',n:'Glicemia em jejum',u:'mg/dL',ref:'70 a 99',b:[[70,'at','Baixa'],[100,'ok','Normal'],[126,'at','Alterada'],[1e9,'al','Alta']],...DIETA_ACUCAR},
+ {k:'tgo',g:'Fígado e rim',n:'TGO',u:'U/L',ref:{H:'Até 50',F:'Até 35'},b:{H:[[50.01,'ok','Normal'],[1e9,'at','Alta']],F:[[35.01,'ok','Normal'],[1e9,'at','Alta']]},p:['Álcool','Gordura no fígado (excesso de peso e açúcar)','Treino pesado na véspera do exame','Excesso de remédios e anabolizantes'],m:['Menos álcool e açúcar','Perder gordura','Evitar treino forte 2 dias antes do exame']},
+ {k:'tgp',g:'Fígado e rim',n:'TGP',u:'U/L',ref:{H:'Até 50',F:'Até 35'},b:{H:[[50.01,'ok','Normal'],[1e9,'at','Alta']],F:[[35.01,'ok','Normal'],[1e9,'at','Alta']]},p:['Álcool','Gordura no fígado (excesso de peso e açúcar)','Excesso de remédios e anabolizantes'],m:['Menos álcool e açúcar','Perder gordura','Exercício']},
+ {k:'creat',g:'Fígado e rim',n:'Creatinina',u:'mg/dL',ref:{H:'0,70 a 1,20',F:'0,50 a 0,90'},b:{H:[[0.7,'at','Baixa'],[1.201,'ok','Normal'],[1e9,'at','Alta']],F:[[0.5,'at','Baixa'],[0.901,'ok','Normal'],[1e9,'at','Alta']]},p:['Pouca água','Anti-inflamatório com frequência','Pressão ou açúcar altos'],m:['Beber água ao longo do dia','Controlar pressão e açúcar'],nt:'Quem ganha músculo ou toma creatina tem o número um pouco mais alto, sem ser problema.'},
+ {k:'tsh',g:'Tireoide',n:'TSH',u:'µUI/mL',ref:'0,27 a 4,20',b:[[0.27,'at','Baixo'],[4.201,'ok','Normal'],[1e9,'at','Alto']],nt:'Fora da faixa, só o médico avalia e trata.'},
+ {k:'t4l',g:'Tireoide',n:'T4 livre',u:'ng/dL',ref:'0,8 a 1,7',b:[[0.8,'at','Baixo'],[1.701,'ok','Normal'],[1e9,'at','Alto']],nt:'Fora da faixa, só o médico avalia e trata.'},
+ {k:'vitd',g:'Vitaminas e ferro',n:'Vitamina D',u:'ng/mL',ref:'Ideal 30 a 60 (adequado a partir de 20)',b:[[20,'al','Deficiente'],[30,'at','Abaixo do ideal'],[100.01,'ok','Bom'],[1e9,'al','Excesso']],p:['Pouco sol, dia todo em lugar fechado','Excesso de peso'],m:['15–20 min de sol nos braços e pernas, fora do sol forte','Peixes gordos e ovos','Suplemento só com orientação médica']},
+ {k:'b12',g:'Vitaminas e ferro',n:'Vitamina B12',u:'pg/mL',ref:'197 a 771',b:[[197,'at','Baixa'],[771.01,'ok','Normal'],[1e9,'at','Alta']],p:['Pouca carne, ovos e leite','Uso contínuo de omeprazol ou metformina','Álcool'],m:['Carnes, ovos, leite e derivados']},
+ {k:'ferr',g:'Vitaminas e ferro',n:'Ferritina (estoque de ferro)',u:'ng/mL',ref:{H:'30 a 400',F:'13 a 150'},b:{H:[[30,'at','Baixa'],[400.01,'ok','Normal'],[1e9,'at','Alta']],F:[[13,'at','Baixa'],[150.01,'ok','Normal'],[1e9,'at','Alta']]},...DIETA_FERRO},
+ {k:'hb',g:'Sangue',n:'Hemoglobina',u:'g/dL',ref:{H:'13,5 a 17,5',F:'12,0 a 15,5'},b:{H:[[13.5,'at','Baixa'],[17.51,'ok','Normal'],[1e9,'at','Alta']],F:[[12,'at','Baixa'],[15.51,'ok','Normal'],[1e9,'at','Alta']]},...DIETA_FERRO},
+ {k:'ht',g:'Sangue',n:'Hematócrito',u:'%',ref:{H:'39 a 55',F:'36 a 48'},b:{H:[[39,'at','Baixo'],[55.01,'ok','Normal'],[1e9,'at','Alto']],F:[[36,'at','Baixo'],[48.01,'ok','Normal'],[1e9,'at','Alto']]},...DIETA_FERRO},
+ {k:'leuco',g:'Sangue',n:'Leucócitos',u:'/mm³',ref:'3.500 a 10.500',b:[[3500,'at','Baixo'],[10501,'ok','Normal'],[1e9,'at','Alto']],nt:'Células de defesa. Fora da faixa, o médico avalia.'},
+ {k:'plaq',g:'Sangue',n:'Plaquetas',u:'mil/mm³',ref:'150 a 450',b:[[150,'at','Baixas'],[450.01,'ok','Normal'],[1e9,'at','Altas']],nt:'Coagulação. Fora da faixa, o médico avalia.'},
+ {k:'testo',g:'Hormônios',n:'Testosterona total',u:'ng/dL',ref:{H:'249 a 836',F:'8 a 48'},b:{H:[[249,'at','Baixa'],[836.01,'ok','Normal'],[1e9,'at','Alta']],F:[[8,'at','Baixa'],[48.01,'ok','Normal'],[1e9,'at','Alta']]},p:['Sono ruim','Gordura na barriga','Álcool e estresse','Sedentarismo','Anabolizantes'],m:['Musculação','Dormir 7–8 h','Perder gordura','Proteína e gorduras boas suficientes']}
+];
+const MKi=Object.fromEntries(MK.map(m=>[m.k,m]));
+let evX=[];
+const fN=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const dBR=d=>{const [y,m,dd]=d.split('-');return dd+'/'+m+'/'+y.slice(2)};
+const sexo=uid=>{const p=perfis.find(x=>x.user_id===uid);return p&&/vitor/i.test(p.nome)?'H':'F'};
+const pegaS=(x,sx)=>x&&!Array.isArray(x)&&typeof x==='object'?x[sx]:x;
+function avalia(m,v,sx){
+  const b=pegaS(m.b,sx);let lo=null;
+  for(let i=0;i<b.length;i++){const [lim,n,r]=b[i];if(v<lim){
+    const st={n,r};
+    if(n==='ok'){const hi=lim<1e8?lim:null;const pert=x=>x&&Math.abs(v-x)/x<=0.03;if(pert(lo)||pert(hi))st.lim=true}
+    return st}lo=lim}
+  return {n:'ok',r:''};
+}
+function faixaOk(m,sx){const b=pegaS(m.b,sx);let lo=null;for(const [lim,n] of b){if(n==='ok')return [lo,lim<1e8?lim:null];lo=lim}return [null,null]}
+function exGraf(m,pts,sx){
+  if(!pts.length)return '';
+  const W=320,H=118,L=10,R=10,T=20,B=22;
+  const [ol,oh]=faixaOk(m,sx);
+  const vs=pts.map(p=>p.v);let y0=Math.min(...vs),y1=Math.max(...vs);
+  if(ol!=null)y0=Math.min(y0,ol);if(oh!=null)y1=Math.max(y1,oh);
+  const pd=(y1-y0||y1||1)*.15;y0=Math.max(0,y0-pd);y1+=pd;
+  const Y=y=>T+(1-(y-y0)/(y1-y0))*(H-T-B);
+  const X=i=>pts.length===1?W/2:L+30+i*(W-L-R-60)/(pts.length-1);
+  let g='';
+  const ya=Y(oh!=null?oh:y1),yb=Y(ol!=null?ol:y0);
+  g+=`<rect x="0" y="${ya}" width="${W}" height="${Math.max(0,yb-ya)}" fill="#3ddc84" opacity=".10"/>`;
+  if(oh!=null)g+=`<line x1="0" x2="${W}" y1="${ya}" y2="${ya}" stroke="#3ddc84" stroke-dasharray="4 4" opacity=".5"/><text x="${W-2}" y="${ya-3}" fill="#6fae8a" font-size="10" text-anchor="end">${fN(oh)}</text>`;
+  if(ol!=null&&ol>0)g+=`<line x1="0" x2="${W}" y1="${yb}" y2="${yb}" stroke="#3ddc84" stroke-dasharray="4 4" opacity=".5"/><text x="${W-2}" y="${yb+11}" fill="#6fae8a" font-size="10" text-anchor="end">${fN(ol)}</text>`;
+  if(pts.length>1)g+=`<polyline fill="none" stroke="#ff6a2b" stroke-width="2.5" points="${pts.map((p,i)=>X(i)+','+Y(p.v)).join(' ')}"/>`;
+  pts.forEach((p,i)=>{const s=avalia(m,p.v,sx);const c=s.n==='al'?'#ff5a4f':s.n==='at'?'#ffb020':'#3ddc84';
+    g+=`<circle cx="${X(i)}" cy="${Y(p.v)}" r="5" fill="${c}"/><text x="${X(i)}" y="${Y(p.v)-9}" fill="#f4f4f2" font-size="12" font-weight="700" text-anchor="middle">${fN(p.v)}</text><text x="${X(i)}" y="${H-6}" fill="#9b9a96" font-size="10" text-anchor="middle">${dBR(p.d)}</text>`});
+  return `<div class="ex-svg"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`;
+}
+function pmHtml(m){
+  let h='';
+  if(m.p||m.m)h+=`<div class="ex-pm">${m.p?`<div class="p"><b>▲ Piora</b><ul>${m.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}${m.m?`<div class="m"><b>▼ Melhora</b><ul>${m.m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}</div>`;
+  if(m.nt)h+=`<div class="ex-nt">${esc(m.nt)}</div>`;
+  return h;
+}
+function tendTxt(m,pts){if(pts.length<2)return '';const a=pts[pts.length-2],u=pts[pts.length-1];const d=u.v-a.v;const r=Math.abs(d)<1e-9?'igual':(d>0?'subiu':'caiu');return `Antes: ${fN(a.v)} em ${dBR(a.d)} · ${r}${r==='igual'?'':' '+fN(Math.abs(d))}`}
+function renderExames(){
+  const uid=$('ePessoa').value,sx=sexo(uid);
+  const por={};for(const r of evX)(por[r.marcador]=por[r.marcador]||[]).push({d:r.data,v:Number(r.valor)});
+  const lista=MK.filter(m=>por[m.k]).map(m=>{const pts=por[m.k].sort((a,b)=>a.d.localeCompare(b.d));const u=pts[pts.length-1];return {m,pts,u,s:avalia(m,u.v,sx)}});
+  if(!lista.length){$('exBox').innerHTML='<div class="regs" style="margin:0"><div class="it"><span class="mut">Nenhum exame lançado ainda. Mande o PDF pro Claude ou toque em 🧪 Lançar exame.</span></div></div>';return}
+  const ult=lista.reduce((a,x)=>x.u.d>a?x.u.d:a,'');
+  const alerta=lista.filter(x=>x.s.n!=='ok').sort((a,b)=>(a.s.n==='al'?0:1)-(b.s.n==='al'?0:1));
+  const bons=lista.filter(x=>x.s.n==='ok');
+  let h=`<p class="mut" style="margin:0 0 10px;font-size:14px">Último exame: <b style="color:var(--ink)">${dBR(ult)}</b>. Isto organiza os números; quem interpreta é o médico.</p>`;
+  if(alerta.length){
+    h+=`<div class="ex-g" style="color:#ffc94d">⚠️ Pontos de atenção (${alerta.length})</div>`;
+    h+=alerta.map(({m,pts,u,s})=>`<div class="ex-al ${s.n}"><div class="top"><div><div class="nm">${esc(m.n)}</div><div class="rf">Referência: ${esc(pegaS(m.ref,sx))}</div><span class="xp ${s.n}">${esc(s.r)}</span></div><div class="vl big">${fN(u.v)}<small>${esc(m.u)}</small></div></div>${pts.length>1?`<div class="ex-tend">${esc(tendTxt(m,pts))}</div>`:''}${exGraf(m,pts,sx)}${pmHtml(m)}</div>`).join('');
+  } else h+='<div class="ex-ok">✅ Tudo dentro da referência no último exame.</div>';
+  const grupos=[...new Set(bons.map(x=>x.m.g))];
+  if(bons.length)h+=`<div class="ex-g">Dentro da referência</div>`;
+  for(const g of grupos){
+    h+=`<div class="ex-fg">${esc(g)}</div><div class="ex-ls">`+bons.filter(x=>x.m.g===g).map(({m,pts,u,s})=>`<details><summary><span class="n">${esc(m.n)}<br>${s.lim?'<span class="xp lm">No limite</span>':'<span class="xp ok">'+esc(s.r)+'</span>'}</span><span class="v">${fN(u.v)}<small>${esc(m.u)}</small></span></summary><div class="in"><div class="rf mut" style="font-size:13px">Referência: ${esc(pegaS(m.ref,sx))}${pts.length>1?' · '+esc(tendTxt(m,pts)):''}</div>${exGraf(m,pts,sx)}${pmHtml(m)}</div></details>`).join('')+'</div>';
+  }
+  const datas=[...new Set(evX.map(r=>r.data))].sort().reverse();
+  h+=`<div class="ex-g">Coletas</div><div class="ex-ls">`+datas.map(d=>`<div class="ex-col"><span><b>${dBR(d)}</b> · ${evX.filter(r=>r.data===d).length} marcadores</span><button class="del" data-exd="${d}" style="background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--mut);font-size:13px">Apagar</button></div>`).join('')+'</div>';
+  h+=`<button class="btn sec" id="bExPdf" style="margin-top:10px">📄 Ver PDFs dos exames</button>`;
+  $('exBox').innerHTML=h;
+}
+$('exBox').addEventListener('click',async ev=>{
+  if(ev.target.id==='bExPdf'){const u=$('ePessoa').value;enchePessoas($('aPessoa'));$('aPessoa').value=u;abrirArqs();return}
+  const b=ev.target.closest('[data-exd]');if(!b)return;
+  if(!b.classList.contains('conf')){b.classList.add('conf');b.style.borderColor='#ff7b72';b.style.color='#ff7b72';b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){b.classList.remove('conf');b.style.borderColor='';b.style.color='';b.textContent='Apagar'}},4000);return}
+  const {error}=await sb.from('exames').delete().eq('user_id',$('ePessoa').value).eq('data',b.dataset.exd);
+  if(error){toast('Erro: '+error.message);return}
+  toast('Exame apagado');abrirEvol();
+});
+$('bExame').onclick=()=>{
+  if($('exForm').innerHTML){$('exForm').innerHTML='';return}
+  const sx=sexo($('ePessoa').value);const ult={};for(const r of evX)ult[r.marcador]=r.valor;
+  let h=`<div class="form"><h3 class="big">Lançar exame</h3><label class="cx"><span>Data da coleta</span><input id="xData" type="date" value="${HOJE}" max="${HOJE}"></label><p class="mut" style="font-size:13px;margin:8px 0 0">Preencha só o que veio no exame. Ou mande o PDF pro Claude que ele lança.</p>`;
+  for(const g of [...new Set(MK.map(m=>m.g))]){h+=`<div class="ex-fg">${esc(g)}</div><div class="grid2">`+MK.filter(m=>m.g===g).map(m=>`<label class="cx"><span>${esc(m.n)} <small class="mut">${esc(m.u)}</small></span><input data-x="${m.k}" inputmode="decimal" placeholder="${ult[m.k]!=null?esc(fN(ult[m.k])):'—'}"></label>`).join('')+'</div>'}
+  h+=`<div class="fbtns"><button class="btn sec" id="xCan">Cancelar</button><button class="btn" id="xOk">Salvar</button></div></div>`;
+  $('exForm').innerHTML=h;
+  $('xCan').onclick=()=>{$('exForm').innerHTML=''};
+  $('xOk').onclick=async()=>{
+    const uid=$('ePessoa').value,d=$('xData').value||HOJE;const rows=[];
+    for(const i of document.querySelectorAll('input[data-x]')){const v=num(i.value);if(Number.isNaN(v)){toast('Digite só números em '+MKi[i.dataset.x].n);return}if(v!=null)rows.push({user_id:uid,data:d,marcador:i.dataset.x,valor:i.dataset.x==='leuco'&&v<100?Math.round(v*1000):v})}
+    if(!rows.length){toast('Preencha pelo menos um valor');return}
+    $('xOk').disabled=true;
+    const {error}=await sb.from('exames').upsert(rows,{onConflict:'user_id,data,marcador'});
+    if(error){toast('Não salvou: '+error.message);$('xOk').disabled=false;return}
+    toast('Exame salvo ✓');$('exForm').innerHTML='';abrirEvol();
+  };
+};
 
 /* ---------- COMIDA ---------- */
 const REFS=[['cafe','Café da manhã'],['almoco','Almoço'],['lanche','Lanche'],['jantar','Jantar'],['cha','Chá da noite']];

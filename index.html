@@ -978,7 +978,12 @@ const MEDIDAS=[
  [/^feijao.*cozido|^feijao/,[['concha',86],['colher de sopa',17]]],
  [/^banana/,[['unidade média',100]]],
  [/^maca/,[['unidade média',130]]],
- [/^laranja/,[['unidade',180]]],
+ [/^laranja|^tangerina|^mexerica/,[['unidade média (sem casca)',130]]],
+ [/^canela/,[['colher de chá',2.6],['pitada',0.5]]],
+ [/^whey/,[['scoop',30]]],
+ [/^chia|^linhaca|^granola/,[['colher de sopa',10]]],
+ [/^pasta de amendoim/,[['colher de sopa',15]]],
+ [/^cream cheese|^cottage/,[['colher de sopa',30]]],
  [/^mamao/,[['fatia',170]]],
  [/^leite/,[['copo (200 ml)',200]]],
  [/^cafe.*infusao/,[['xícara (100 ml)',100]]],
@@ -1081,15 +1086,42 @@ async function listaBusca(){
     if(!h)h='<p class="mut">Digite para buscar entre os alimentos da Tabela TACO e os que vocês criaram, ou toque em 📷 para ler o código de barras.</p>';
   } else {
     const r=ALIM.filter(a=>ws.every(w=>a._n.includes(w))).sort((x,y)=>(y._n.startsWith(ws[0])-x._n.startsWith(ws[0]))||x.nome.length-y.nome.length).slice(0,40);
-    h+='<div class="res-t">Alimentos</div>'+(r.length?r.map(itemAlim).join(''):'<p class="mut">Nada encontrado. Tente outra palavra ou crie o alimento.</p>');
+    h+='<div class="res-t">Alimentos</div>'+(r.length?r.map(itemAlim).join(''):'<p class="mut">Nada na tabela. Veja as marcas abaixo ou crie o alimento.</p>');
+    if(q.length>=3)h+='<div id="bOff"><div class="res-t">🏷️ Marcas do mercado</div><p class="mut" style="font-size:13px">Buscando…</p></div>';
   }
   $('bRes').innerHTML=h;
+  if(ws.length&&q.length>=3)buscaOFF(q);
+}
+let offTok=0,OFFR={};
+const marcaTxt=b=>{let x=Array.isArray(b)?b[0]:String(b||'').split(',')[0];x=String(x||'').replace(/^[a-z]{2}:/,'').trim();if(!x)return '';if(!/[A-Z ]/.test(x))x=x.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());return x};
+const kcalOFF=n=>n['energy-kcal_100g']!=null?Number(n['energy-kcal_100g']):(n['energy_100g']!=null?Number(n['energy_100g'])/4.184:null);
+async function buscaOFF(q){
+  const tok=++offTok;await new Promise(r=>setTimeout(r,450));if(tok!==offTok)return;
+  let hits=[];
+  try{const r=await fetch('https://search.openfoodfacts.org/search?q='+encodeURIComponent($('bq').value.trim())+'&langs=pt&page_size=30&fields=code,product_name,product_name_pt,brands,nutriments,serving_quantity');const j=await r.json();hits=j.hits||[]}catch(e){}
+  if(tok!==offTok||!$('bOff'))return;
+  const vist=new Set();const lista=[];
+  for(const p of hits){const n=p.nutriments||{};const k=kcalOFF(n);const nm=(p.product_name_pt||p.product_name||'').trim();if(!nm||k==null||k<0||k>900||!p.code)continue;
+    const nome=[nm,marcaTxt(p.brands)].filter(Boolean).join(' · ');const ch=norm(nome)+'|'+Math.round(k);if(vist.has(ch))continue;vist.add(ch);
+    OFFR[p.code]=p;lista.push({code:p.code,nome,kcal:k,prot:n.proteins_100g});if(lista.length>=15)break}
+  $('bOff').innerHTML='<div class="res-t">🏷️ Marcas do mercado</div>'+(lista.length?lista.map(x=>`<div class="it" data-off="${esc(x.code)}"><div>${esc(x.nome)}<small>por 100 g · confira com o rótulo</small></div>${kRow(x)}</div>`).join(''):'<p class="mut" style="font-size:13px">Nenhuma marca encontrada.</p>');
+}
+async function salvaOFF(p,c){
+  const loc=ALIM.find(a=>a.codigo_barras===c);if(loc){qtdAlim(loc);return}
+  const n=p.nutriments||{};const kcal=kcalOFF(n);
+  const nome=[(p.product_name_pt||p.product_name||'Produto').trim(),marcaTxt(p.brands)].filter(Boolean).join(' · ');
+  const row={nome,kcal:r1(kcal),prot:r1(n.proteins_100g),carb:r1(n.carbohydrates_100g),gord:r1(n.fat_100g),fonte:'barras',codigo_barras:c};
+  if(p.serving_quantity&&Number(p.serving_quantity)>0){row.porcao_nome='porção do rótulo';row.porcao_g=Number(p.serving_quantity)}
+  const {data,error}=await sb.from('alimentos').insert(row).select('id,nome,grupo,kcal,prot,carb,gord,porcao_nome,porcao_g,codigo_barras,fonte').single();
+  if(error){toast('Erro: '+error.message);return}
+  data._n=norm(data.nome);ALIM.push(data);qtdAlim(data);
 }
 function itemAlim(a){return `<div class="it" data-a="${a.id}"><div>${esc(a.nome)}<small>por 100 g${a.fonte==='barras'?' · 🏷️ mercado':a.fonte==='proprio'?' · criado por vocês':''}</small></div>${kRow(a)}</div>`}
 function totMarm(m){const t={kcal:0,prot:0,carb:0,gord:0};for(const i of m.marmita_itens||[])for(const k in t)t[k]+=Number(i[k]||0);return t}
 $('pnB').addEventListener('click',ev=>{
   const a=ev.target.closest('[data-a]');if(a&&pnCtx&&$('bRes')&&$('bRes').contains(a)){qtdAlim(ALIM.find(x=>String(x.id)===a.dataset.a));return}
   const m=ev.target.closest('[data-m]');if(m&&pnCtx&&$('bRes')&&$('bRes').contains(m)){qtdMarm(MARM.find(x=>String(x.id)===m.dataset.m))}
+  const o=ev.target.closest('[data-off]');if(o&&pnCtx&&$('bRes')&&$('bRes').contains(o)){const c=o.dataset.off;o.style.opacity=.5;salvaOFF(OFFR[c],c)}
 });
 function qtdAlim(a){
   const meds=medidasDe(a);const ctxAnt=pnCtx;
@@ -1168,12 +1200,7 @@ async function achouCodigo(c,ctxAnt){
   const n=p&&p.nutriments||{};
   const kcal=n['energy-kcal_100g']!=null?n['energy-kcal_100g']:(n['energy_100g']!=null?n['energy_100g']/4.184:null);
   if(!p||kcal==null){toast('Produto não encontrado. Cadastre pelo rótulo.');formAlimento({codigo:c,nome:p?(p.product_name_pt||p.product_name||''):''});return}
-  const nome=[(p.product_name_pt||p.product_name||'Produto').trim(),(p.brands||'').split(',')[0].trim()].filter(Boolean).join(' · ');
-  const row={nome,kcal:r1(kcal),prot:r1(n.proteins_100g),carb:r1(n.carbohydrates_100g),gord:r1(n.fat_100g),fonte:'barras',codigo_barras:c};
-  if(p.serving_quantity){row.porcao_nome='porção do rótulo';row.porcao_g=Number(p.serving_quantity)}
-  const {data,error}=await sb.from('alimentos').insert(row).select('id,nome,grupo,kcal,prot,carb,gord,porcao_nome,porcao_g,codigo_barras,fonte').single();
-  if(error){toast('Erro: '+error.message);return}
-  data._n=norm(data.nome);ALIM.push(data);qtdAlim(data);
+  salvaOFF(p,c);
 }
 /* marmitas */
 $('cMarm').onclick=async()=>{await carregaAlim();listaMarm()};

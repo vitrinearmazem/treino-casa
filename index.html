@@ -194,6 +194,31 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
 
 <!-- COMIDA -->
 <style>
+.modo{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:8px 0 4px}
+.modo button{border:0;border-radius:10px;padding:9px;background:none;color:var(--mut);font-weight:700;font-size:15px}
+.modo button.on{background:var(--card2);color:var(--ink)}
+.sw{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 6px 10px;margin-bottom:10px}
+.sw .d{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--ink);padding:2px 0;border-radius:12px}
+.sw .d.hj{background:var(--card2)}
+.sw .d .dn2{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase}
+.sw .mr{position:relative;width:44px;height:44px}
+.sw .mr svg{width:44px;height:44px;transform:rotate(-90deg)}
+.sw .mr circle{fill:none;stroke-width:5}.sw .mr .b0{stroke:var(--card2)}.sw .mr .b1{stroke:var(--ok);stroke-linecap:round}.sw .mr .b1.over{stroke:#ff7b72}
+.sw .mr .vz2{stroke:#3a3a3f;stroke-dasharray:3 4}
+.sw .d b{font-size:13px}.sw .d small{font-size:11px;color:var(--mut)}
+.wk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.wk div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.wk span{display:block;font-size:12px;color:var(--mut)}.wk b{font-size:24px;line-height:1.1}.wk b small{font-size:12px;color:var(--mut);margin-left:2px}
+.wbar{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:14px}
+.wbar>div{display:grid;grid-template-columns:52px 1fr 64px;align-items:center;gap:8px;padding:5px 0}
+.wbar .tr{height:10px;background:var(--card2);border-radius:99px;overflow:hidden}.wbar .tr i{display:block;height:100%;border-radius:99px}
+.wbar span{color:var(--mut);font-size:12px}.wbar b{text-align:right}
+.cmp{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:10px}
+.cmp table{width:100%;border-collapse:collapse;font-size:14px}
+.cmp th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:10px 10px 6px}.cmp th:first-child{text-align:left}
+.cmp td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.cmp td:first-child{text-align:left}
+.cmp tr.sel td{background:#26201b}
+.cmp .dt{font-size:11px;display:block}
 .cm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px}
 .cm-top button{background:var(--card);border:1px solid var(--line);border-radius:12px;width:44px;height:42px;font-size:22px}
 .cm-top b{font-size:22px;text-align:center;flex:1}
@@ -245,6 +270,9 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
 <section id="comida" class="hide">
   <h1 class="big" style="margin-bottom:8px">Comida</h1>
   <select id="cPessoa"></select>
+  <div class="modo" id="cModo"><button data-md="dia" class="on">Dia</button><button data-md="sem">Semana</button></div>
+  <div id="cSem" class="hide"></div>
+  <div id="cDiaV">
   <div class="cm-top"><button id="cAnt" aria-label="Dia anterior">‹</button><b class="big" id="cDia">Hoje</b><button id="cProx" aria-label="Próximo dia">›</button></div>
   <div class="resumo" id="cResumo" title="Toque para editar as metas">
     <div class="rg"><svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fg" id="cAnel" cx="60" cy="60" r="52"/></svg><div class="c"><b class="big" id="cKcal">0</b><span id="cMeta">kcal</span></div></div>
@@ -252,6 +280,7 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
   </div>
   <div class="media7" id="cMedia"></div>
   <div id="cRefs"></div>
+  </div>
   <div class="cm-acts"><button class="btn sec" id="cMarm">🍱 Marmitas</button><button class="btn sec" id="cMetas">🎯 Metas</button></div>
 </section>
 <div class="pn hide" id="pn"><div class="pn-h"><b class="big" id="pnT"></b><button id="pnX">Fechar</button></div><div class="pn-b" id="pnB"></div></div>
@@ -1018,6 +1047,9 @@ function diaTxt(k){if(k===HOJE)return 'Hoje';const o=new Date(HOJE+'T12:00:00');
 function addDias(k,n){const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return ymd(d)}
 async function abrirComida(){
   tela('comida');enchePessoas($('cPessoa'));
+  for(const b of $('cModo').children)b.classList.toggle('on',b.dataset.md===cModo);
+  $('cSem').classList.toggle('hide',cModo!=='sem');$('cDiaV').classList.toggle('hide',cModo==='sem');
+  if(cModo==='sem'){abrirSemana();carregaAlim();return}
   await carregaAlim();
   const uid=$('cPessoa').value;
   $('cDia').textContent=diaTxt(cDia);$('cProx').disabled=cDia>=HOJE;
@@ -1048,6 +1080,46 @@ function renderComida(){
     `<div class="ref-b"><button class="add" data-add="${id}">＋ Adicionar</button>${it.length?'':`<button data-cp="${id}">Copiar de ontem</button>`}</div></div>`}).join('');
 }
 $('cPessoa').addEventListener('change',abrirComida);
+/* semana */
+let cModo='dia',cSemRef=null;
+const DS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const dm=k=>{const [y,m,d]=k.split('-');return d+'/'+m};
+$('cModo').addEventListener('click',ev=>{const b=ev.target.closest('[data-md]');if(!b)return;cModo=b.dataset.md;if(cModo==='sem')cSemRef=segDe(cDia);abrirComida()});
+async function abrirSemana(){
+  const uid=$('cPessoa').value;const seg=cSemRef||segDe(HOJE);const ini=addDias(seg,-21),fim=addDias(seg,6);
+  $('cSem').innerHTML='<p class="mut" style="text-align:center">Carregando…</p>';
+  const [d,mt]=await Promise.all([
+    sb.from('diario').select('data,kcal,prot,carb,gord').eq('user_id',uid).gte('data',ini).lte('data',fim),
+    sb.from('metas').select('*').eq('user_id',uid).maybeSingle()]);
+  const M=mt.data||{};const dia={};
+  for(const x of d.data||[]){const o=dia[x.data]=dia[x.data]||{kcal:0,prot:0,carb:0,gord:0};for(const k in o)o[k]+=Number(x[k]||0)}
+  const resumo=s0=>{const ds=[...Array(7)].map((_,i)=>addDias(s0,i)).filter(k=>dia[k]);const n=ds.length;const t={kcal:0,prot:0,carb:0,gord:0};for(const k of ds)for(const m in t)t[m]+=dia[k][m];const md={};for(const m in t)md[m]=n?t[m]/n:null;return {n,md,t}};
+  const dias=[...Array(7)].map((_,i)=>addDias(seg,i));
+  const ks=dias.map(k=>dia[k]?dia[k].kcal:0);const ref=M.kcal||Math.max(...ks,1);
+  const C=2*Math.PI*18;
+  const rings=dias.map((k,i)=>{const v=dia[k];const fut=k>HOJE;const f=v?Math.min(v.kcal/ref,1):0;
+    return `<button class="d${k===HOJE?' hj':''}" data-dia="${k}" ${fut?'disabled style="opacity:.35"':''}><span class="dn2">${DS[i]}</span><span class="mr"><svg viewBox="0 0 44 44"><circle class="${v?'b0':'vz2'}" cx="22" cy="22" r="18"/>${v?`<circle class="b1${M.kcal&&v.kcal>M.kcal?' over':''}" cx="22" cy="22" r="18" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/>`:''}</svg></span><b>${v?r0(v.kcal).toLocaleString('pt-BR'):'—'}</b><small>${v?r0(v.prot)+' g P':dm(k)}</small></button>`}).join('');
+  const R=resumo(seg),A=resumo(addDias(seg,-7));
+  const dl=(a,b,un,inv)=>{if(a==null||b==null)return '';const x=a-b;if(Math.abs(x)<0.5)return '<span class="eq" style="font-size:12px">= igual</span>';return `<span class="${(inv?-x:x)>0?'up2':'dn'}" style="font-size:12px">${x>0?'▲ +':'▼ '}${r0(Math.abs(x)).toLocaleString('pt-BR')}${un}</span>`};
+  const fmtk=v=>v==null?'—':r0(v).toLocaleString('pt-BR');
+  let h=`<div class="cm-top"><button id="sAnt" aria-label="Semana anterior">‹</button><b class="big">${seg===segDe(HOJE)?'Esta semana':dm(seg)+' – '+dm(addDias(seg,6))}</b><button id="sProx" aria-label="Próxima semana" ${seg>=segDe(HOJE)?'disabled':''}>›</button></div>`;
+  h+=`<div class="sw">${rings}</div>`;
+  h+=`<div class="wk"><div><span>Média/dia</span><b>${fmtk(R.md.kcal)}<small>kcal</small></b>${dl(R.md.kcal,A.md.kcal,'')}</div><div><span>Proteína/dia</span><b>${fmtk(R.md.prot)}<small>g</small></b>${dl(R.md.prot,A.md.prot,' g',true)}</div><div><span>Dias lançados</span><b>${R.n}<small>/ 7</small></b></div></div>`;
+  if(R.n){const mx=[['prot','Prot','#38b6ff',M.prot],['carb','Carbo','#ffd23f',M.carb],['gord','Gord','#ff6a2b',M.gord]];
+    h+=`<div class="wbar"><div style="padding-top:0"><span style="grid-column:1/-1">Média por dia${M.kcal?' · vs meta':''}</span></div>`+mx.map(([k,n,c,mt])=>{const v=R.md[k];const w=mt?Math.min(100,v/mt*100):Math.min(100,v/3);return `<div><span>${n}</span><div class="tr"><i style="width:${w}%;background:${c}"></i></div><b>${r0(v)} g${mt?'<span> / '+mt+'</span>':''}</b></div>`}).join('')+'</div>';}
+  if(R.n&&R.n<5)h+=`<p class="mut" style="font-size:13px;margin:-2px 0 10px">Semana com ${R.n} ${R.n>1?'dias lançados':'dia lançado'}: a média vale só para esses dias.</p>`;
+  const sems=[0,1,2,3].map(i=>addDias(seg,-7*i));
+  h+=`<h2 class="big ev-h" style="margin-top:14px">Semana x semana</h2><div class="cmp"><table><tr><th>Semana</th><th>kcal/dia</th><th>Prot/dia</th><th>Dias</th></tr>`+sems.map((s0,i)=>{const r=resumo(s0),pv=resumo(addDias(s0,-7));return `<tr class="${i===0?'sel':''}" data-sem="${s0}"><td>${s0===segDe(HOJE)?'Esta':dm(s0)}</td><td>${fmtk(r.md.kcal)}${i<3?'<span class="dt">'+dl(r.md.kcal,pv.md.kcal,'')+'</span>':''}</td><td>${r.md.prot==null?'—':r0(r.md.prot)+' g'}${i<3?'<span class="dt">'+dl(r.md.prot,pv.md.prot,' g',true)+'</span>':''}</td><td>${r.n}/7</td></tr>`}).join('')+'</table></div>';
+  h+=`<p class="mut" style="font-size:13px">Toque num dia para ver o que foi comido. Média considera só os dias com lançamento.</p>`;
+  $('cSem').innerHTML=h;
+  $('sAnt').onclick=()=>{cSemRef=addDias(seg,-7);abrirSemana()};
+  $('sProx').onclick=()=>{if(seg<segDe(HOJE)){cSemRef=addDias(seg,7);abrirSemana()}};
+}
+$('cSem').addEventListener('click',ev=>{
+  const d=ev.target.closest('[data-dia]');if(d&&!d.disabled){cDia=d.dataset.dia;cModo='dia';abrirComida();return}
+  const s0=ev.target.closest('[data-sem]');if(s0){cSemRef=s0.dataset.sem;abrirSemana()}
+});
+
 $('cAnt').onclick=()=>{cDia=addDias(cDia,-1);abrirComida()};
 $('cProx').onclick=()=>{if(cDia<HOJE){cDia=addDias(cDia,1);abrirComida()}};
 $('cRefs').addEventListener('click',async ev=>{

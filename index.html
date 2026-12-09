@@ -244,7 +244,8 @@ select{font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--lin
 .ref{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
 .ref-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px}
 .ref-h b{font-size:18px}.ref-h span{color:var(--mut);font-size:14px;font-weight:600}
-.ref .it{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
+.ref .it{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;border-top:1px solid var(--line);font-size:15px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ref .it .k::after{content:' ›';color:var(--mut)}
 .ref .it small{display:block;color:var(--mut);font-size:13px}
 .ref .it .k{white-space:nowrap;color:var(--mut);font-weight:600}
 .ref .it.conf{background:#3a1512}.ref .it.conf .k{color:#ff7b72}
@@ -1141,10 +1142,23 @@ $('cRefs').addEventListener('click',async ev=>{
     const {error}=await sb.from('diario').insert(data.map(x=>({...x,user_id:uid,data:cDia,refeicao:ref})));
     if(error){toast('Erro: '+error.message);return}toast('Copiado ✓');abrirComida();return}
   const it=ev.target.closest('.it[data-id]');
-  if(it){if(!it.classList.contains('conf')){it.classList.add('conf');it.querySelector('.k').textContent='Toque p/ apagar';setTimeout(()=>{if(it.isConnected)renderComida()},3500);return}
-    const {error}=await sb.from('diario').delete().eq('id',it.dataset.id);if(error){toast('Erro: '+error.message);return}
-    cReg=cReg.filter(x=>String(x.id)!==it.dataset.id);renderComida();toast('Apagado')}
+  if(it){const x=cReg.find(r=>String(r.id)===it.dataset.id);if(x)editaItem(x)}
 });
+function editaItem(x){
+  const g0=Number(x.gramas)||0;
+  pnAbre('Editar item',`<div class="form" style="margin:0"><h3 class="big" style="margin:0 0 4px">${esc(x.nome)}</h3><p class="mut" style="margin:0 0 12px;font-size:14px">${esc(x.quantidade||'')} · ${r0(x.kcal)} kcal · ${r1(x.prot)} g prot</p>
+  ${g0?`<label class="cx"><span>Quantidade (g)</span><input id="eiG" inputmode="decimal" value="${r0(g0)}"></label><p class="mut" id="eiPrev" style="font-size:14px;margin:6px 0 0"></p>
+  <div class="fbtns" style="grid-template-columns:1fr"><button class="btn" id="eiOk">Salvar quantidade</button></div>`:''}
+  <button class="btn sec" id="eiDel" style="margin-top:14px;color:#ff7b72;border-color:#5a2420">🗑 Apagar este item</button></div>`);
+  if(g0){const prev=()=>{const g=num($('eiG').value);$('eiPrev').textContent=g>0?`Fica: ${r0(x.kcal*g/g0)} kcal · ${r1(x.prot*g/g0)} g prot`:''};$('eiG').oninput=prev;prev();
+    $('eiOk').onclick=async()=>{const g=num($('eiG').value);if(!(g>0)){toast('Digite os gramas');return}const f=g/g0;
+      const upd={gramas:g,quantidade:r0(g)+' g'+(/foto/.test(x.quantidade||'')?' (ajustado)':''),kcal:r1(x.kcal*f),prot:r1(x.prot*f),carb:r1((x.carb||0)*f),gord:r1((x.gord||0)*f)};
+      const {error}=await sb.from('diario').update(upd).eq('id',x.id);if(error){toast('Erro: '+error.message);return}
+      Object.assign(x,upd);pnFecha();renderComida();toast('Atualizado ✓')}}
+  $('eiDel').onclick=async()=>{const b=$('eiDel');if(!b.dataset.c){b.dataset.c=1;b.textContent='Toque de novo para confirmar';return}
+    const {error}=await sb.from('diario').delete().eq('id',x.id);if(error){toast('Erro: '+error.message);return}
+    cReg=cReg.filter(r=>r.id!==x.id);pnFecha();renderComida();toast('Apagado')};
+}
 /* painel */
 function pnAbre(t,html){$('pnT').textContent=t;$('pnB').innerHTML=html;$('pn').classList.remove('hide');document.body.style.overflow='hidden'}
 function pnFecha(){paraLeitor();$('pn').classList.add('hide');document.body.style.overflow='';pnCtx=null}

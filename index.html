@@ -98,6 +98,7 @@ button{cursor:pointer;color:inherit}
 .cd-ic{width:46px;height:46px;border-radius:14px;background:#0c3550;display:grid;place-items:center;flex:none}
 .cd-h b{font-size:20px;display:block}.cd-h span{font-size:14px;color:#8fb7cf}
 .minu{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 14px}
+.cd-dia{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px;color:var(--mut)}.cd-dia input{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;font-size:16px;color-scheme:dark}
 .minu button{width:52px;height:52px;border-radius:50%;border:1px solid #29506a;background:#0e2534;font-size:26px;font-weight:700}
 .minu .v{text-align:center;width:120px}.minu .v b{font-size:56px;display:block}.minu .v span{font-size:13px;color:#8fb7cf;text-transform:uppercase;letter-spacing:.08em}
 .aps{display:flex;gap:6px;margin:0 0 12px}.aps button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid #29506a;background:#0e2534;color:#8fb7cf;font-weight:700;font-size:15px}.aps button.on{background:var(--cardio);border-color:var(--cardio);color:#001726}
@@ -559,12 +560,21 @@ async function renderCardio(){
     if(cardio.foto){const {data}=await sb.storage.from('fotos').createSignedUrl(cardio.foto,3600);if(data)foto=`<img src="${esc(data.signedUrl)}" alt="Foto da esteira" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:12px">`}
     b.innerHTML=`<div class="cardio done"><div class="cd-h"><div class="cd-ic">${RUN}</div><div><b>${esc(cardio.aparelho||'Esteira')} feito ✓</b><span>Cardio de hoje registrado</span></div></div>
       <div class="cd-ok"><div><b class="big">${esc(cardio.minutos??'—')}</b><span>minutos</span></div><div><b class="big">${esc(cardio.km??'—')}</b><span>km</span></div><div><b class="big">${esc(cardio.kcal??'—')}</b><span>kcal</span></div></div>
-      ${foto}<button class="btn sec" id="cdEdit">Editar</button></div>`;
+      ${foto}<button class="btn sec" id="cdEdit">Editar</button><button class="troca" id="cdOutro" style="margin-top:8px">+ Lançar cardio de outro dia</button></div>`;
     $('cdEdit').onclick=()=>{minutos=cardio.minutos||20;aparelho=cardio.aparelho||ultAparelho;formCardio(cardio)};
+    $('cdOutro').onclick=()=>trocaDiaCardio(addDias(HOJE,-1));
   } else {aparelho=ultAparelho;formCardio(null);}
 }
-function formCardio(c){
-  cdFotoArq=null;
+let cdDia=null,cdReg=null;
+async function trocaDiaCardio(d){
+  if(!d||d>HOJE)d=HOJE;
+  const {data}=await sb.from('cardio').select('id,data,minutos,km,kcal,foto,aparelho').eq('user_id',me.id).eq('data',d).maybeSingle();
+  if(d===HOJE&&!data){cdDia=null;cdReg=null;minutos=20;aparelho=ultAparelho;formCardio(null);return}
+  cdReg=data||null;minutos=data&&data.minutos||20;aparelho=data&&data.aparelho||ultAparelho;formCardio(data,d);
+}
+function formCardio(c,dia){
+  cdFotoArq=null;cdDia=dia||null;if(!dia)cdReg=null;
+  const dd=cdDia||HOJE;
   $('cardioBox').innerHTML=`<div class="cardio"><div class="cd-h"><div class="cd-ic">${RUN}</div><div><b>Cardio</b><span>Meta: 20 min todo dia</span></div></div>
     <div class="aps" id="aps">${['Esteira','Elíptico','Bike'].map(a=>`<button data-a="${a}" class="${a===aparelho?'on':''}">${a}</button>`).join('')}</div>
     <div class="minu"><button id="mMenos" aria-label="Menos 1 minuto">−</button><div class="v"><b class="big" id="mVal">${minutos}</b><span>minutos</span></div><button id="mMais" aria-label="Mais 1 minuto">+</button></div>
@@ -573,7 +583,11 @@ function formCardio(c){
       <label><span>kcal</span><input id="cdKcal" inputmode="numeric" value="${esc(c&&c.kcal!=null?c.kcal:'')}" placeholder="0"></label>
       <label class="foto-b" id="cdFotoL"><span>📷<br>foto</span><input type="file" accept="image/*" capture="environment" id="cdFoto"></label>
     </div>
-    <button class="btn cd" id="cdSalvar">${c?'Salvar alterações':'Fiz o cardio'}</button></div>`;
+    <label class="cd-dia"><span>Dia</span><input type="date" id="cdDiaI" max="${HOJE}" value="${dd}"></label>
+    <button class="btn cd" id="cdSalvar">${c?'Salvar alterações':dd===HOJE?'Fiz o cardio':'Salvar cardio de '+dd.split('-').reverse().slice(0,2).join('/')}</button>
+    ${dd!==HOJE?'<button class="troca" id="cdVoltar">Voltar para hoje</button>':''}</div>`;
+  $('cdDiaI').onchange=ev=>trocaDiaCardio(ev.target.value);
+  if($('cdVoltar'))$('cdVoltar').onclick=()=>{cdDia=null;cdReg=null;renderCardio()};
   $('aps').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;aparelho=b.dataset.a;for(const x of $('aps').children)x.classList.toggle('on',x===b)};
   const passoMin=d=>{minutos=Math.min(240,Math.max(1,minutos+d));$('mVal').textContent=minutos};
   for(const [id,d] of [['mMenos',-1],['mMais',1]]){const bt=$(id);let tmo,iv;
@@ -602,14 +616,16 @@ async function salvarCardio(){
   const km=num($('cdKm').value),kcal=num($('cdKcal').value);
   if(Number.isNaN(km)||Number.isNaN(kcal)){toast('Digite só números em km e kcal');return}
   const bt=$('cdSalvar');bt.disabled=true;bt.textContent='Salvando…';
-  let foto=cardio?cardio.foto:null;
+  const dia=cdDia||HOJE;const atual=cdDia?cdReg:cardio;
+  let foto=atual?atual.foto:null;
   if(cdFotoArq){
-    const blob=await reduzir(cdFotoArq);const path=me.id+'/cardio-'+HOJE+'-'+Date.now()+'.jpg';
+    const blob=await reduzir(cdFotoArq);const path=me.id+'/cardio-'+dia+'-'+Date.now()+'.jpg';
     const {error}=await sb.storage.from('fotos').upload(path,blob,{contentType:'image/jpeg'});
     if(error){toast('Foto não subiu: '+error.message)}else foto=path;
   }
-  const {data,error}=await sb.from('cardio').upsert({data:HOJE,aparelho,minutos,km,kcal:kcal==null?null:Math.round(kcal),foto},{onConflict:'user_id,data'}).select().single();
+  const {data,error}=await sb.from('cardio').upsert({data:dia,aparelho,minutos,km,kcal:kcal==null?null:Math.round(kcal),foto},{onConflict:'user_id,data'}).select().single();
   if(error){toast('Não salvou: '+error.message);bt.disabled=false;bt.textContent='Fiz o cardio';return}
+  if(dia!==HOJE){cdDia=null;cdReg=null;toast('Cardio de '+dia.split('-').reverse().slice(0,2).join('/')+' salvo ✓');abrirHoje();return}
   const novo=!cardio;cardio=data;
   if(novo){try{navigator.vibrate&&navigator.vibrate([30,40,30])}catch(e){};toast('Cardio feito! 🏃')}
   abrirHoje();

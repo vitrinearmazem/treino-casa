@@ -99,6 +99,8 @@ button{cursor:pointer;color:inherit}
 .cd-h b{font-size:20px;display:block}.cd-h span{font-size:14px;color:#8fb7cf}
 .minu{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 14px}
 .cd-dia{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px;color:var(--mut)}.cd-dia input{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;font-size:16px;color-scheme:dark}
+.outro{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin:-4px 0 14px;font-size:14px;color:var(--mut);cursor:pointer}
+.outro b{color:var(--ink)}.outro .ok2{color:var(--ok);font-weight:700}
 .minu button{width:52px;height:52px;border-radius:50%;border:1px solid #29506a;background:#0e2534;font-size:26px;font-weight:700}
 .minu .v{text-align:center;width:120px}.minu .v b{font-size:56px;display:block}.minu .v span{font-size:13px;color:#8fb7cf;text-transform:uppercase;letter-spacing:.08em}
 .aps{display:flex;gap:6px;margin:0 0 12px}.aps button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid #29506a;background:#0e2534;color:#8fb7cf;font-weight:700;font-size:15px}.aps button.on{background:var(--cardio);border-color:var(--cardio);color:#001726}
@@ -166,6 +168,7 @@ details.como ol{margin:6px 0 10px;padding-left:20px;color:#dcdbd7}
   <div class="top"><div><small id="hData"></small><h1 class="big" id="hOla">Bom dia</h1></div><button class="sair" id="sair">Sair</button></div>
   <div class="semana"><div class="dias" id="dias"></div>
     <div class="cont"><span><i style="background:var(--acc)"></i>Musculação <b id="tMus">0/3</b></span><span><i style="background:var(--cardio)"></i>Cardio <b id="tCar">0/7</b></span></div></div>
+  <div class="outro hide" id="outro"></div>
 
   <div class="sec-t"><h2 class="big">Cardio</h2><span class="pill" id="streak">—</span></div>
   <div id="cardioBox"></div>
@@ -550,6 +553,22 @@ async function abrirHoje(){
   const {data:ult}=await sb.from('series').select('exercicio,carga,sessao_id').eq('user_id',me.id).not('carga','is',null).order('atualizado_em',{ascending:false}).limit(300);
   for(const r of ult||[]){if(sessao&&r.sessao_id===sessao.id)continue;if(!(r.exercicio in ultima))ultima[r.exercicio]=r.carga}
   renderCardio();renderMus();tela('hoje');
+  renderOutro(segStr);
+}
+async function renderOutro(segStr){
+  const o=perfis.find(p=>p.user_id!==me.id);const el=$('outro');if(!o){el.classList.add('hide');return}
+  const [s,c]=await Promise.all([
+    sb.from('sessoes').select('data,ficha,concluido').eq('user_id',o.user_id).gte('data',segStr),
+    sb.from('cardio').select('data,minutos,aparelho').eq('user_id',o.user_id).gte('data',segStr)]);
+  const ss=s.data||[],cc=c.data||[];
+  const sh=ss.find(x=>x.data===HOJE),ch=cc.find(x=>x.data===HOJE);
+  const partes=[];
+  if(ch)partes.push(`<span class="ok2">🏃 ${esc(ch.aparelho||'Cardio')} ${esc(ch.minutos??'')} min ✓</span>`);
+  if(sh)partes.push(sh.concluido?`<span class="ok2">💪 Treino ${esc(sh.ficha)} ✓</span>`:`<span>💪 Treino ${esc(sh.ficha)} em andamento</span>`);
+  const sem=`semana: 💪 ${ss.filter(x=>x.concluido).length}/3 · 🏃 ${cc.length}/7`;
+  el.innerHTML=`<div style="flex:1;min-width:0"><b>${esc(o.nome)} hoje:</b> ${partes.length?partes.join(' · '):'ainda nada'}<div style="font-size:12px;margin-top:2px">${sem}</div></div><span aria-hidden="true">›</span>`;
+  el.classList.remove('hide');
+  el.onclick=()=>{abrirHist().then(()=>{const h=$('hPessoa');if(h){h.value=o.user_id;h.dispatchEvent(new Event('change'))}})};
 }
 
 /* ---------- CARDIO ---------- */

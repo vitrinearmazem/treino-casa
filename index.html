@@ -147,7 +147,7 @@ button{cursor:pointer;color:inherit}
 .row .kg input{width:88px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink);text-align:center;font-size:20px;font-weight:700}
 .row .kg input::placeholder{color:#5b5a57;font-weight:500}
 .row .kg em{font-style:normal;color:var(--mut);font-size:14px}
-.chk{margin-left:auto;width:56px;height:48px;border-radius:14px;border:2px solid #3a3a3f;background:transparent;display:grid;place-items:center}
+.chk{margin-left:auto;width:66px;height:54px;border-radius:14px;border:2px solid #3a3a3f;background:transparent;display:grid;place-items:center}
 .chk svg{width:24px;height:24px;stroke:#3a3a3f;stroke-width:3;fill:none;transition:stroke .2s}
 .chk.on{background:var(--ok);border-color:var(--ok);animation:pop .3s ease}
 .chk.on svg{stroke:#03210f}
@@ -438,6 +438,8 @@ nav button.on{color:var(--acc)}
 .timer .t{flex:1}.timer .t span{display:block;font-size:12px;color:var(--acc2);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .timer .t b{font-size:34px;line-height:1}
 .timer button{min-width:48px;height:44px;border-radius:12px;border:1px solid #6b3418;background:#1a100a;font-weight:700}
+.kb .timer{top:calc(8px + env(safe-area-inset-top));bottom:auto}
+.chk{touch-action:manipulation}
 .timer.fim{background:#123321;border-color:var(--ok)}.timer.fim .t span{color:var(--ok)}
 </style>
 <div class="timer hide" id="timer"><div class="t"><span id="tmLbl">Descanso</span><b class="big" id="tmVal">1:30</b></div><button id="tmM">−15</button><button id="tmP">+15</button><button id="tmX">Pular</button></div>
@@ -611,15 +613,17 @@ async function salvarCardio(){
 }
 
 /* ---------- MUSCULAÇÃO ---------- */
+let verConcl=false;
 function nSeries(e){const dias=(new Date(HOJE)-new Date(inicio))/864e5;return dias<14?Math.min(e.series,2):e.series}
-function totais(){let t=0,f=0;for(const e of EX.filter(x=>x.ficha===ficha&&x.p===plano)){const n=nSeries(e);t+=n;for(let i=1;i<=n;i++)if(reg[e.id+'|'+i]&&reg[e.id+'|'+i].feito)f++}return{t,f}}
+function totais(){let t=0,f=0;for(const e of EX.filter(x=>x.ficha===ficha&&x.p===plano)){const n=nSeries(e);t+=n;for(let i=1;i<=n;i++)if((rg(e.id,i)||{}).feito)f++}return{t,f}}
 
 function renderMus(){
   const b=$('musBox');
   $('pFicha').textContent=sessao?'Treino '+ficha:'Próximo: Treino '+proxFicha;
-  if(sessao&&sessao.concluido){
+  if(sessao&&sessao.concluido&&!verConcl){
     const {t,f}=totais();
-    b.innerHTML=`<div class="concl"><div class="big">TREINO ${esc(ficha)} FEITO ✓</div><p class="mut">${f} de ${t} séries marcadas. Descanso merecido.</p></div>`;return;
+    b.innerHTML=`<div class="concl"><div class="big">TREINO ${esc(ficha)} FEITO ✓</div><p class="mut">${f} de ${t} séries marcadas. Descanso merecido.</p><button class="troca" id="bVer">Ver / corrigir séries</button></div>`;
+    $('bVer').onclick=()=>{verConcl=true;renderMus()};return;
   }
   if(!sessao&&!abriuTreino){
     const outra=proxFicha==='A'?'B':'A';
@@ -635,8 +639,8 @@ function renderMus(){
   EX.filter(e=>e.ficha===ficha&&e.p===plano).map((e,ix)=>{
     const n=nSeries(e);let todas=true,rows='';
     for(let i=1;i<=n;i++){
-      const r=reg[e.id+'|'+i]||{};if(!r.feito)todas=false;
-      const kg=e.un?`<div class="kg"><input inputmode="decimal" data-ex="${e.id}" data-s="${i}" value="${esc(r.carga??'')}" placeholder="${ultima[e.id]!=null?esc(ultima[e.id]):'—'}"><em>${e.un}</em></div>`:`<div class="kg"><em>${esc(e.reps)} repetições</em></div>`;
+      const r=rg(e.id,i)||{};if(!r.feito)todas=false;
+      const kg=e.un?`<div class="kg"><input inputmode="decimal" enterkeyhint="done" data-ex="${e.id}" data-s="${i}" value="${esc(r.carga??'')}" placeholder="${ultima[e.id]!=null?esc(ultima[e.id]):'—'}"><em>${e.un}</em></div>`:`<div class="kg"><em>${esc(e.reps)} repetições</em></div>`;
       rows+=`<div class="row"><span class="n">Série ${i}</span>${kg}<button class="chk${r.feito?' on':''}" data-ex="${e.id}" data-s="${i}" aria-label="Marcar série ${i} de ${esc(e.nome)}">${CHK}</button></div>`;
     }
     const last=e.un&&ultima[e.id]!=null?`<div class="last">Última vez: ${esc(ultima[e.id])} ${e.un}</div>`:'';
@@ -646,10 +650,10 @@ function renderMus(){
       <details class="como"><summary>Como fazer</summary><p class="mut" style="margin:4px 0">${esc(e.setup)}</p><ol>${e.passos.map(p=>'<li>'+esc(p)+'</li>').join('')}</ol>
       <a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.q)}" target="_blank" rel="noopener">▶ Ver vídeo</a></details>
     </article>`;
-  }).join('')+`<button class="btn ok" id="bFim" style="margin:6px 0 10px">Finalizar treino</button>`;
+  }).join('')+(sessao&&sessao.concluido?`<button class="btn ok" id="bFim" style="margin:6px 0 10px">Pronto ✓</button>`:`<button class="btn ok" id="bFim" style="margin:6px 0 10px">Finalizar treino</button>`);
   anel($('aProg'),f,t);
   if($('bCancel'))$('bCancel').onclick=()=>{abriuTreino=false;renderMus()};
-  $('bFim').onclick=finalizar;
+  $('bFim').onclick=sessao&&sessao.concluido?()=>{verConcl=false;tmPara();renderMus();window.scrollTo({top:0,behavior:'smooth'})}:finalizar;
 }
 function atualizaProg(){const {t,f}=totais();$('pTxt').textContent=f+'/'+t;anel($('aProg'),f,t)}
 
@@ -659,25 +663,36 @@ async function garantirSessao(){
   if(error){toast('Erro ao salvar: '+error.message);return null}
   sessao=data;$('pFicha').textContent='Treino '+ficha;const c=$('bCancel');if(c)c.remove();return sessao;
 }
-async function salvar(ex,s,patch){
-  const ses=await garantirSessao();if(!ses)return false;
-  const k=ex+'|'+s;const novo={...(reg[k]||{exercicio:ex,serie:s,carga:null,feito:false}),...patch};
-  const {error}=await sb.from('series').upsert({sessao_id:ses.id,exercicio:ex,serie:s,carga:novo.carga,feito:novo.feito,atualizado_em:new Date().toISOString()},{onConflict:'sessao_id,exercicio,serie'});
-  if(error){toast('Não salvou: '+error.message);return false}
-  reg[k]=novo;return true;
+let filaS={},sesP=null;
+function salvar(ex,s,patch){
+  // estado na tela muda na hora; envio ao banco fica em fila por série, sempre com o estado mais recente
+  const k=ex+'|'+s;reg[k]={...(reg[k]||{exercicio:ex,serie:s,carga:null,feito:false}),...patch};
+  const envia=async(tent)=>{
+    if(!sessao){sesP=sesP||garantirSessao();await sesP;sesP=null}
+    if(!sessao)return false;
+    const r=reg[k];
+    const {error}=await sb.from('series').upsert({sessao_id:sessao.id,exercicio:ex,serie:s,carga:r.carga,feito:r.feito,atualizado_em:new Date().toISOString()},{onConflict:'sessao_id,exercicio,serie'});
+    if(error){if(tent<3){await new Promise(z=>setTimeout(z,1500*(tent+1)));return envia(tent+1)}toast('Sem conexão: a série não salvou. Toque nela de novo.');return false}
+    return true;
+  };
+  filaS[k]=(filaS[k]||Promise.resolve()).then(()=>envia(0));
+  return filaS[k];
 }
+const ALIAS={stiff:'flexora'};
+const rg=(id,i)=>reg[id+'|'+i]||(ALIAS[id]&&reg[ALIAS[id]+'|'+i]&&reg[ALIAS[id]+'|'+i].feito?reg[ALIAS[id]+'|'+i]:null);
 $('musBox').addEventListener('click',async ev=>{
   const z=ev.target.closest('[data-zoom]');if(z){const e=EX.find(x=>x.id===z.dataset.zoom);if(e)pnAbre(e.nome,`<div class="vx"><img src="${IMG[e.img]}" alt="Foto do aparelho">${DRAW[e.id]?`<div class="bon">${DRAW[e.id]}<span>como fica o corpo</span></div>`:''}</div><p class="mut" style="margin:0 0 6px">${esc(e.setup)}</p><ol style="margin:0;padding-left:20px;line-height:1.5">${e.passos.map(p=>'<li>'+esc(p)+'</li>').join('')}</ol><a class="vid" style="display:inline-block;margin-top:10px" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.q)}" target="_blank" rel="noopener">▶ Ver vídeo</a>`);return}
   const b=ev.target.closest('.chk');if(!b)return;
-  const ex=b.dataset.ex,s=+b.dataset.s,k=ex+'|'+s;
+  const ex=b.dataset.ex,s=+b.dataset.s;
   const inp=document.querySelector(`input[data-ex="${ex}"][data-s="${s}"]`);
-  const patch={feito:!(reg[k]&&reg[k].feito)};
-  if(inp&&inp.value===''&&patch.feito){const a=reg[ex+'|'+(s-1)];const sug=a&&a.carga!=null?a.carga:ultima[ex];if(sug!=null)inp.value=sug}
+  const atual=rg(ex,s);const patch={feito:!(atual&&atual.feito)};
+  if(inp&&inp.value===''&&patch.feito){const a=rg(ex,s-1);const sug=a&&a.carga!=null?a.carga:ultima[ex];if(sug!=null)inp.value=sug}
   if(inp&&inp.value!==''){const v=num(inp.value);if(!Number.isNaN(v))patch.carga=v}
   b.classList.toggle('on',patch.feito);
-  if(!(await salvar(ex,s,patch))){b.classList.toggle('on',!patch.feito);return}
+  if(document.activeElement&&document.activeElement.matches('#musBox input'))document.activeElement.blur();
   if(patch.feito){try{navigator.vibrate&&navigator.vibrate(25)}catch(e){};tmInicia(90)}
-  const e=EX.find(x=>x.id===ex);const n=nSeries(e);let todas=true;for(let i=1;i<=n;i++)if(!(reg[ex+'|'+i]&&reg[ex+'|'+i].feito))todas=false;
+  salvar(ex,s,patch).then(ok=>{if(!ok){b.classList.toggle('on',!!(rg(ex,s)||{}).feito)}});
+  const e=EX.find(x=>x.id===ex);const n=nSeries(e);let todas=true;for(let i=1;i<=n;i++)if(!(rg(ex,i)||{}).feito)todas=false;
   const card=$('c_'+ex);
   if(todas!==card.classList.contains('done')){card.classList.toggle('done',todas);const ph=card.querySelector('.ph');const tk=ph.querySelector('.tk');if(todas&&!tk)ph.insertAdjacentHTML('beforeend','<span class="tk">✓</span>');if(!todas&&tk)tk.remove()}
   atualizaProg();
@@ -685,9 +700,15 @@ $('musBox').addEventListener('click',async ev=>{
 $('musBox').addEventListener('change',async ev=>{
   const i=ev.target.closest('input[data-ex]');if(!i)return;
   const v=num(i.value);if(Number.isNaN(v)){toast('Digite só o número');return}
-  await salvar(i.dataset.ex,+i.dataset.s,{carga:v});
+  const r=reg[i.dataset.ex+'|'+i.dataset.s];if(r&&r.carga===v)return;
+  salvar(i.dataset.ex,+i.dataset.s,{carga:v});
 });
+$('musBox').addEventListener('mousedown',ev=>{if(ev.target.closest('.chk'))ev.preventDefault()});
+$('musBox').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('input')){ev.preventDefault();ev.target.blur()}});
+$('musBox').addEventListener('focusin',ev=>{if(ev.target.matches('input'))document.body.classList.add('kb')});
+$('musBox').addEventListener('focusout',ev=>{if(ev.target.matches('input'))setTimeout(()=>{if(!(document.activeElement&&document.activeElement.matches('#musBox input')))document.body.classList.remove('kb')},50)});
 async function finalizar(){
+  await Promise.all(Object.values(filaS));
   const {t,f}=totais();
   if(f===0){toast('Marque pelo menos uma série');return}
   const ses=await garantirSessao();if(!ses)return;

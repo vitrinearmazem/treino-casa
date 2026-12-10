@@ -1304,7 +1304,7 @@ function qtdAlim(a){
   const meds=medidasDe(a);const ctxAnt=pnCtx;
   const padrao=meds.length>1?1:0;
   $('pnB').innerHTML=`<div class="qt"><h3 class="big">${esc(a.nome)}</h3><span class="mut" style="font-size:13px">${r0(a.kcal)} kcal · ${r1(a.prot)} g prot a cada 100 g</span>
-    <div class="row2"><input id="qN" inputmode="decimal" value="${padrao?1:100}"><select id="qM">${meds.map(([n,g],i)=>`<option value="${g}" ${i===padrao?'selected':''}>${esc(n)}${n==='gramas'?'':' ('+fmt(g,0)+' g)'}</option>`).join('')}</select></div>
+    <div class="row2"><input id="qN" inputmode="decimal" value="${padrao?1:100}"><select id="qM">${meds.map(([n,g],i)=>`<option value="${g}" ${i===padrao?'selected':''}>${esc(n)}${n==='gramas'||/ml/.test(n)?'':' ('+fmt(g,0)+' g)'}</option>`).join('')}</select></div>
     <div class="tot" id="qT"></div><button class="btn" id="qOk">Adicionar</button></div>`;
   const calc=()=>{const n=num($('qN').value)||0;const g=n*Number($('qM').value);const f=g/100;
     $('qT').innerHTML=`<div><b class="big">${r0(a.kcal*f)}</b><span>kcal</span></div><div><b class="big">${r1(a.prot*f)}</b><span>prot</span></div><div><b class="big">${r1(a.carb*f)}</b><span>carb</span></div><div><b class="big">${r1(a.gord*f)}</b><span>gord</span></div>`;return {g,f,n}};

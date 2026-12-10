@@ -1112,6 +1112,26 @@ async function carregaAlim(force){
     sb.from('marmitas').select('id,nome,porcoes,marmita_itens(id,alimento_id,nome,gramas,kcal,prot,carb,gord)').order('nome')
   ]);
   ALIM=(a.data||[]).map(x=>({...x,_n:norm(x.nome)}));MARM=m.data||[];
+  semeia();
+}
+// alimentos comuns que o app garante existir (entra uma vez no banco, para os dois)
+const SEMENTES=[
+ ['Kafta de carne (espeto)',230,17,4,16,'espeto',90],['Kafta com queijo (espeto)',255,17,4,19,'espeto',100],
+ ['Espeto de carne (alcatra)',200,29,0,9,'espeto',100],['Espeto de picanha',250,24,0,17,'espeto',100],
+ ['Espeto de cupim',280,19,0,22,'espeto',100],['Espeto de frango',165,27,1,6,'espeto',90],
+ ['Espeto de medalhão de frango com bacon',220,24,1,13,'espeto',100],['Espeto de coração de frango',207,22.4,0.6,12.1,'espeto',80],
+ ['Espeto de linguiça toscana',290,18,2,24,'espeto',90],['Espeto de lombo de porco',210,28,0,10,'espeto',100],
+ ['Espeto misto (carne, frango e linguiça)',220,22,2,14,'espeto',100],['Espeto de queijo coalho',330,22,2,26,'espeto',60],
+ ['Pão de alho (espeto)',330,8,40,15,'unidade',50],['Espeto de legumes',50,2,9,1,'espeto',100]
+];
+let semeou=false;
+async function semeia(){
+  if(semeou)return;semeou=true;
+  const tem=new Set(ALIM.map(a=>a.nome.toLowerCase()));
+  const novos=SEMENTES.filter(x=>!tem.has(x[0].toLowerCase())).map(([nome,kcal,prot,carb,gord,pn,pg])=>({nome,grupo:'Atalhos',kcal,prot,carb,gord,fonte:'proprio',porcao_nome:pn,porcao_g:pg}));
+  if(!novos.length)return;
+  const {data}=await sb.from('alimentos').insert(novos).select('id,nome,grupo,kcal,prot,carb,gord,porcao_nome,porcao_g,codigo_barras,fonte');
+  if(data)for(const x of data){x._n=norm(x.nome);ALIM.push(x)}
 }
 function diaTxt(k){if(k===HOJE)return 'Hoje';const o=new Date(HOJE+'T12:00:00');o.setDate(o.getDate()-1);if(k===ymd(o))return 'Ontem';const [y,mm,dd]=k.split('-');const d=new Date(k+'T12:00:00');return DIAS[d.getDay()].slice(0,3)+' '+dd+'/'+mm}
 function addDias(k,n){const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return ymd(d)}

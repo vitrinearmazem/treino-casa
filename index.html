@@ -1078,6 +1078,7 @@ const MEDIDAS=[
  [/^banana/,[['unidade média',100]]],
  [/^maca/,[['unidade média',130]]],
  [/^laranja|^tangerina|^mexerica/,[['unidade média (sem casca)',130]]],
+ [/^cerveja|^chopp/,[['lata 350 ml',350],['long neck 355 ml',355],['latão 473 ml',473],['garrafa 600 ml',600],['copo 300 ml',300]]],
  [/^canela/,[['colher de chá',2.6],['pitada',0.5]]],
  [/^whey/,[['scoop',30]]],
  [/^chia|^linhaca|^granola/,[['colher de sopa',10]]],
@@ -1104,7 +1105,7 @@ const MEDIDAS=[
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 let ALIM=null,MARM=[],cDia=HOJE,cReg=[],cMetaRow=null,pnCtx=null,leitor=null;
 const r1=v=>Math.round(Number(v||0)*10)/10, r0=v=>Math.round(Number(v||0));
-function medidasDe(a){const o=[['gramas',1]];if(a.porcao_g)o.push([a.porcao_nome||'porção',Number(a.porcao_g)]);const n=norm(a.nome);for(const [re,l] of MEDIDAS)if(re.test(n)){o.push(...l);break}return o}
+function medidasDe(a){const o=[['gramas',1]];if(a.porcao_g)o.push([a.porcao_nome||'porção',Number(a.porcao_g)]);const n=norm(a.nome);for(const [re,l] of MEDIDAS)if(re.test(n)){for(const x of l)if(!o.some(y=>y[0]===x[0]))o.push(x);break}if(/^cerveja|^chopp/.test(n))o[0]=['ml',1];return o}
 async function carregaAlim(force){
   if(ALIM&&!force)return;
   const [a,m]=await Promise.all([
@@ -1122,7 +1123,8 @@ const SEMENTES=[
  ['Espeto de medalhão de frango com bacon',220,24,1,13,'espeto',100],['Espeto de coração de frango',207,22.4,0.6,12.1,'espeto',80],
  ['Espeto de linguiça toscana',290,18,2,24,'espeto',90],['Espeto de lombo de porco',210,28,0,10,'espeto',100],
  ['Espeto misto (carne, frango e linguiça)',220,22,2,14,'espeto',100],['Espeto de queijo coalho',330,22,2,26,'espeto',60],
- ['Pão de alho (espeto)',330,8,40,15,'unidade',50],['Espeto de legumes',50,2,9,1,'espeto',100]
+ ['Pão de alho (espeto)',330,8,40,15,'unidade',50],['Espeto de legumes',50,2,9,1,'espeto',100],
+ ['Cerveja Império Lager',40,0.3,3.2,0,'garrafa 600 ml',600],['Cerveja Brahma Chopp',41,0.3,3.3,0,'garrafa 600 ml',600],['Cerveja Skol Pilsen',38,0.3,3.0,0,'garrafa 600 ml',600],['Cerveja Antarctica Pilsen',39,0.3,3.1,0,'garrafa 600 ml',600],['Cerveja Original',42,0.3,3.4,0,'garrafa 600 ml',600],['Cerveja Heineken',42,0.3,3.2,0,'garrafa 600 ml',600],['Cerveja Amstel',40,0.3,3.1,0,'garrafa 600 ml',600],['Cerveja Budweiser',41,0.3,3.3,0,'garrafa 600 ml',600],['Cerveja Stella Artois',44,0.3,3.3,0,'garrafa 600 ml',600],['Cerveja Spaten',44,0.3,3.4,0,'garrafa 600 ml',600],['Cerveja Corona Extra',42,0.3,3.9,0,'garrafa 600 ml',600],['Cerveja Eisenbahn Pilsen',44,0.3,3.5,0,'garrafa 600 ml',600],['Cerveja Itaipava',39,0.3,3.0,0,'garrafa 600 ml',600],['Cerveja Petra',41,0.3,3.2,0,'garrafa 600 ml',600],['Cerveja Devassa',41,0.3,3.3,0,'garrafa 600 ml',600],['Cerveja Michelob Ultra',27,0.3,0.9,0,'garrafa 600 ml',600],['Cerveja Heineken 0.0 (sem álcool)',21,0.3,4.8,0,'garrafa 600 ml',600],['Cerveja Brahma 0.0 (sem álcool)',27,0.3,6.0,0,'garrafa 600 ml',600],['Chopp claro',42,0.3,3.4,0,'copo 300 ml',300],['Cerveja IPA artesanal',60,0.5,4.5,0,'long neck 355 ml',355]
 ];
 let semeou=false;
 async function semeia(){
@@ -1311,7 +1313,7 @@ function qtdAlim(a){
   $('qOk').onclick=async()=>{
     const {g,f,n}=calc();if(!g){toast('Coloque a quantidade');return}
     const sel=$('qM');const mn=sel.options[sel.selectedIndex].text.replace(/ \(.*\)$/,'');
-    const qtxt=mn==='gramas'?fmt(g,0)+' g':fmt(n,n%1?1:0)+' '+mn+' ('+fmt(g,0)+' g)';
+    const qtxt=mn==='gramas'?fmt(g,0)+' g':mn==='ml'?fmt(g,0)+' ml':fmt(n,n%1?1:0)+' '+mn+' ('+fmt(g,0)+' g)';
     const row={nome:a.nome,gramas:g,kcal:r1(a.kcal*f),prot:r1(a.prot*f),carb:r1(a.carb*f),gord:r1(a.gord*f)};
     if(ctxAnt.modo==='marmita'){ctxAnt.itens.push({...row,alimento_id:a.id});ctxAnt.volta();return}
     $('qOk').disabled=true;

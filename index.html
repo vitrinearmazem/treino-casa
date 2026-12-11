@@ -549,9 +549,13 @@ async function abrirHoje(){
   // séries de hoje
   reg={};
   if(sessao){const {data}=await sb.from('series').select('exercicio,serie,carga,feito').eq('sessao_id',sessao.id);for(const r of data||[])reg[r.exercicio+'|'+r.serie]=r}
-  ultima={};
-  const {data:ult}=await sb.from('series').select('exercicio,carga,sessao_id').eq('user_id',me.id).not('carga','is',null).order('atualizado_em',{ascending:false}).limit(300);
-  for(const r of ult||[]){if(sessao&&r.sessao_id===sessao.id)continue;if(!(r.exercicio in ultima))ultima[r.exercicio]=r.carga}
+  ultima={};ultS={};
+  // última vez = o treino mais recente (pela data) em que a série foi marcada como feita
+  const {data:ult}=await sb.from('series').select('exercicio,serie,carga,sessao_id,feito,sessoes(data)').eq('user_id',me.id).eq('feito',true).not('carga','is',null).limit(1000);
+  for(const r of ult||[]){if(sessao&&r.sessao_id===sessao.id)continue;const d=r.sessoes&&r.sessoes.data;if(!d)continue;
+    const ex=ALIAS_INV[r.exercicio]||r.exercicio;const u=ultS[ex];
+    if(!u||d>u.d)ultS[ex]={d,c:{[r.serie]:Number(r.carga)}};else if(d===u.d)u.c[r.serie]=Number(r.carga)}
+  for(const ex in ultS){const c=ultS[ex].c;const ks=Object.keys(c).map(Number).sort((a,b)=>a-b);ultima[ex]=c[ks[ks.length-1]]}
   renderCardio();renderMus();tela('hoje');
   renderOutro(segStr);
 }
@@ -678,10 +682,10 @@ function renderMus(){
     const n=nSeries(e);let todas=true,rows='';
     for(let i=1;i<=n;i++){
       const r=rg(e.id,i)||{};if(!r.feito)todas=false;
-      const kg=e.un?`<div class="kg"><input inputmode="decimal" enterkeyhint="done" data-ex="${e.id}" data-s="${i}" value="${esc(r.carga??'')}" placeholder="${ultima[e.id]!=null?esc(ultima[e.id]):'—'}"><em>${e.un}</em></div>`:`<div class="kg"><em>${esc(e.reps)} repetições</em></div>`;
+      const kg=e.un?`<div class="kg"><input inputmode="decimal" enterkeyhint="done" data-ex="${e.id}" data-s="${i}" value="${esc(r.carga??'')}" placeholder="${ultS[e.id]&&ultS[e.id].c[i]!=null?esc(ultS[e.id].c[i]):ultima[e.id]!=null?esc(ultima[e.id]):'—'}"><em>${e.un}</em></div>`:`<div class="kg"><em>${esc(e.reps)} repetições</em></div>`;
       rows+=`<div class="row"><span class="n">Série ${i}</span>${kg}<button class="chk${r.feito?' on':''}" data-ex="${e.id}" data-s="${i}" aria-label="Marcar série ${i} de ${esc(e.nome)}">${CHK}</button></div>`;
     }
-    const last=e.un&&ultima[e.id]!=null?`<div class="last">Última vez: ${esc(ultima[e.id])} ${e.un}</div>`:'';
+    const us=ultS[e.id];const last=e.un&&us?`<div class="last">Última vez (${esc(us.d.split('-').reverse().slice(0,2).join('/'))}): ${Object.keys(us.c).map(Number).sort((a,b)=>a-b).map(k=>esc(String(us.c[k]).replace('.',','))).join(' · ')} ${e.un}</div>`:'';
     return `<article class="card${todas?' done':''}" id="c_${e.id}">
       <div class="ph" data-zoom="${e.id}"><img src="${IMG[e.img]}" alt=""><span class="num">${ix+1}</span><span class="zm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span>${todas?'<span class="tk">✓</span>':''}<div class="tt"><b class="big">${esc(e.nome)}</b><span>${n} × ${esc(e.reps)}</span></div></div>
       ${last}<div class="rows">${rows}</div>
@@ -701,7 +705,8 @@ async function garantirSessao(){
   if(error){toast('Erro ao salvar: '+error.message);return null}
   sessao=data;$('pFicha').textContent='Treino '+ficha;const c=$('bCancel');if(c)c.remove();return sessao;
 }
-let filaS={},sesP=null;
+let filaS={},sesP=null,ultS={};
+const ALIAS_INV={};
 function salvar(ex,s,patch){
   // estado na tela muda na hora; envio ao banco fica em fila por série, sempre com o estado mais recente
   const k=ex+'|'+s;reg[k]={...(reg[k]||{exercicio:ex,serie:s,carga:null,feito:false}),...patch};
@@ -724,7 +729,7 @@ $('musBox').addEventListener('click',async ev=>{
   const ex=b.dataset.ex,s=+b.dataset.s;
   const inp=document.querySelector(`input[data-ex="${ex}"][data-s="${s}"]`);
   const atual=rg(ex,s);const patch={feito:!(atual&&atual.feito)};
-  if(inp&&inp.value===''&&patch.feito){const a=rg(ex,s-1);const sug=a&&a.carga!=null?a.carga:ultima[ex];if(sug!=null)inp.value=sug}
+  if(inp&&inp.value===''&&patch.feito){const a=rg(ex,s-1);const us=ultS[ex];const sug=a&&a.carga!=null?a.carga:(us&&us.c[s]!=null?us.c[s]:ultima[ex]);if(sug!=null)inp.value=sug}
   if(inp&&inp.value!==''){const v=num(inp.value);if(!Number.isNaN(v))patch.carga=v}
   b.classList.toggle('on',patch.feito);
   if(document.activeElement&&document.activeElement.matches('#musBox input'))document.activeElement.blur();

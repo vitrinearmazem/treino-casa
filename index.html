@@ -480,7 +480,11 @@ const C=2*Math.PI*26;
 let plano='V',ultAparelho='Esteira',aparelho='Esteira',me=null,perfis=[],sessao=null,ficha='A',proxFicha='A',reg={},ultima={},inicio=null,mesRef=new Date(),cardio=null,minutos=20,cdFotoArq=null,abriuTreino=false;
 
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}
-function tela(id){telaAtual=id;if(['hoje','hist','arqs','evol','comida'].includes(id))armaVoltar();for(const s of ['carregando','login','nome','hoje','hist','arqs','evol','comida'])$(s).classList.toggle('hide',s!==id);$('abas').classList.toggle('hide',!['hoje','hist','arqs','evol','comida'].includes(id));for(const b of $('abas').children)b.classList.toggle('on',b.dataset.a===id)}
+function tela(id){
+  const abas=['hist','arqs','evol','comida'];
+  if(abas.includes(id)&&!tabHist&&!abas.includes(telaAtual)){try{history.pushState({tab:1},'');tabHist=true}catch(e){}}
+  if(id==='hoje'&&tabHist){tabHist=false;ignPop++;history.back()}
+  telaAtual=id;for(const s of ['carregando','login','nome','hoje','hist','arqs','evol','comida'])$(s).classList.toggle('hide',s!==id);$('abas').classList.toggle('hide',!['hoje','hist','arqs','evol','comida'].includes(id));for(const b of $('abas').children)b.classList.toggle('on',b.dataset.a===id)}
 function anel(el,v,max){el.style.strokeDasharray=C;el.style.strokeDashoffset=C*(1-Math.min(v/max,1))}
 function num(v){if(v==null||String(v).trim()==='')return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?NaN:n}
 const meuNome=()=>(perfis.find(p=>p.user_id===me.id)||{}).nome||'';
@@ -1247,20 +1251,15 @@ function editaItem(x){
     cReg=cReg.filter(r=>r.id!==x.id);pnFecha();renderComida();toast('Apagado')};
 }
 /* painel */
-function pnAbre(t,html){$('pnT').textContent=t;$('pnB').innerHTML=html;$('pn').classList.remove('hide');document.body.style.overflow='hidden'}
-function pnFecha(){paraLeitor();$('pn').classList.add('hide');document.body.style.overflow='';pnCtx=null}
+function pnAbre(t,html){if(!pnHist){try{history.pushState({pn:1},'');pnHist=true}catch(e){}}$('pnT').textContent=t;$('pnB').innerHTML=html;$('pn').classList.remove('hide');document.body.style.overflow='hidden'}
+function pnFecha(viaPop){if(!viaPop&&pnHist){pnHist=false;ignPop++;history.back()}paraLeitor();$('pn').classList.add('hide');document.body.style.overflow='';pnCtx=null}
 $('pnX').onclick=()=>{if(pnCtx&&pnCtx.voltar){const v=pnCtx.voltar;pnCtx.voltar=null;v();return}pnFecha()};
-/* botão voltar do celular: volta um passo dentro do app em vez de fechar */
-var telaAtual='hoje',armado=false;
-function armaVoltar(){if(armado)return;armado=true;try{history.replaceState({tc:0},'');history.pushState({tc:1},'')}catch(e){}}
+/* botão voltar do celular: cada janela/aba aberta por toque cria um passo no histórico */
+var telaAtual='hoje',pnHist=false,tabHist=false,ignPop=0;
 window.addEventListener('popstate',()=>{
-  if(!armado)return;
-  const rearma=()=>{try{history.pushState({tc:1},'')}catch(e){}};
-  if(!$('pn').classList.contains('hide')){$('pnX').click();rearma();return}
-  if(telaAtual==='comida'&&cModo==='dia'&&cDia!==HOJE){cDia=HOJE;abrirComida();rearma();return}
-  if(telaAtual==='comida'&&cModo==='sem'){cModo='dia';abrirComida();rearma();return}
-  if(['hist','arqs','evol','comida'].includes(telaAtual)){abrirHoje();window.scrollTo(0,0);rearma();return}
-  armado=false;history.back();
+  if(ignPop>0){ignPop--;return}
+  if(pnHist){pnHist=false;if(pnCtx&&pnCtx.voltar){const v=pnCtx.voltar;pnCtx.voltar=null;v();}else pnFecha(true);return}
+  if(tabHist){tabHist=false;abrirHoje();window.scrollTo(0,0);return}
 });
 function kRow(x){return `<span class="k">${x.kcal!=null?r0(x.kcal)+' kcal':'—'}<br>${x.prot!=null?r1(x.prot)+' g prot':''}</span>`}
 function abrirBusca(ctx){

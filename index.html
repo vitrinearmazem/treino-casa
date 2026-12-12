@@ -1304,6 +1304,7 @@ async function listaBusca(){
     if(rec.length)h+='<div class="res-t">Recentes</div>'+rec.map(itemAlim).join('');
     if(!h)h='<p class="mut">Digite para buscar entre os alimentos da Tabela TACO e os que vocês criaram, ou toque em 📷 para ler o código de barras.</p>';
   } else {
+    if(q.length>=3&&!ALIM.some(a=>ws.every(w=>a._n.includes(w)))&&Date.now()-(window.__ultRec||0)>30000){window.__ultRec=Date.now();await carregaAlim(true);if(norm($('bq').value).trim()!==q)return}
     const r=ALIM.filter(a=>ws.every(w=>a._n.includes(w))).sort((x,y)=>(y._n.startsWith(ws[0])-x._n.startsWith(ws[0]))||x.nome.length-y.nome.length).slice(0,40);
     h+='<div class="res-t">Alimentos</div>'+(r.length?r.map(itemAlim).join(''):'<p class="mut">Nada na tabela. Veja as marcas abaixo ou crie o alimento.</p>');
     if(q.length>=3)h+='<div id="bOff"><div class="res-t">🏷️ Marcas do mercado</div><p class="mut" style="font-size:13px">Buscando…</p></div>';

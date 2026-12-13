@@ -580,7 +580,7 @@ const PENDS=[{k:'pend-2026-12-11',u:/vitor/i,data:'2026-12-11',ref:'jantar',iten
  ['Espeto de contrafilé',125,'meio espeto (125 g)'],
  ['Espeto de provolone assado',50,'meio espeto (50 g)'],
  ['Pizza de frango com requeijão (fatia)',330,'3 fatias (330 g)']]},
- {k:'pend-2026-12-12-mi',u:/^(?!.*vitor)/i,data:'2026-12-12',ref:'jantar',itens:[
+ {k:'pend-2026-12-12-mi2',u:/./,alvo:/^(?!.*vitor)/i,data:'2026-12-12',ref:'jantar',itens:[
  ['Cerveja Stella Artois Pure Gold',1800,'3 garrafa 600 ml'],
  ['Espeto de contrafilé',125,'meio espeto (125 g)'],
  ['Espeto de provolone assado',50,'meio espeto (50 g)'],
@@ -590,13 +590,14 @@ async function lancaPendentes(){for(const P of PENDS)await lancaP(P)}
 async function lancaP(PEND){
   try{
     const eu=perfis.find(p=>p.user_id===me.id);if(!eu||!PEND.u.test(eu.nome))return;
+    const dono=PEND.alvo?perfis.find(p=>PEND.alvo.test(p.nome)):eu;if(!dono)return;const uid=dono.user_id;
     const chave=PEND.k;if(localStorage.getItem(chave))return;
     await carregaAlim();await semeia();
-    const {data:ja}=await sb.from('diario').select('nome').eq('user_id',me.id).eq('data',PEND.data);
+    const {data:ja}=await sb.from('diario').select('nome').eq('user_id',uid).eq('data',PEND.data);
     const tem=new Set((ja||[]).map(x=>x.nome));const rows=[];
     for(const [nome,g,q] of PEND.itens){if(tem.has(nome))continue;const a=ALIM.find(x=>x.nome===nome);if(!a)return;const f=g/100;
-      rows.push({user_id:me.id,data:PEND.data,refeicao:PEND.ref,alimento_id:a.id,nome,quantidade:q,gramas:g,kcal:r1(a.kcal*f),prot:r1(a.prot*f),carb:r1(a.carb*f),gord:r1(a.gord*f)})}
-    if(rows.length){const {error}=await sb.from('diario').insert(rows);if(error)return;toast(rows.length+' item(ns) lançado(s) no jantar de '+PEND.data.slice(8)+'/'+PEND.data.slice(5,7)+' ✓')}
+      rows.push({user_id:uid,data:PEND.data,refeicao:PEND.ref,alimento_id:a.id,nome,quantidade:q,gramas:g,kcal:r1(a.kcal*f),prot:r1(a.prot*f),carb:r1(a.carb*f),gord:r1(a.gord*f)})}
+    if(rows.length){const {error}=await sb.from('diario').insert(rows);if(error){toast('Não lancei: '+error.message);return}toast(rows.length+' item(ns) lançado(s) para '+dono.nome+' no jantar de '+PEND.data.slice(8)+'/'+PEND.data.slice(5,7)+' ✓')}
     localStorage.setItem(chave,'1');
   }catch(e){}
 }
